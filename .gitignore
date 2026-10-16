@@ -1,0 +1,38 @@
+# Python and local environments
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local configuration and editor files
+.env
+.env.*
+!.env.example
+!.env.template
+.idea/
+.vscode/
+.DS_Store
+
+# MuJoCo generated files
+MUJOCO_LOG.TXT
+*.mjb
+
+# Training and evaluation outputs
+/logs/
+/runs/
+/wandb/
+/outputs/
+/checkpoints/
+/videos/
+/tmp/
+*.pt
+*.pth
+*.ckpt
+*.onnx
