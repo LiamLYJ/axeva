@@ -1,22 +1,27 @@
-"""Flat-ground Rescuer environment for command and observation smoke tests.
+"""First flat-ground forward-velocity task for Rescuer.
 
-This has no locomotion objective or reward and is not a trainable task yet.
+Training registration, PPO settings, and hardware validation are still pending.
 """
 
 from mjlab.envs import ManagerBasedRlEnvCfg
 from mjlab.envs import mdp
 from mjlab.envs.mdp.actions import JointPositionActionCfg
-from mjlab.managers import ObservationGroupCfg, ObservationTermCfg, TerminationTermCfg
+from mjlab.managers import (
+    ObservationGroupCfg,
+    ObservationTermCfg,
+    RewardTermCfg,
+    TerminationTermCfg,
+)
 from mjlab.scene import SceneCfg
 from mjlab.sim import MujocoCfg, SimulationCfg
-from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
+from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg, track_linear_velocity
 from mjlab.terrains import TerrainEntityCfg
 
 from mjlab_rescuer.robot.rescuer_constants import HOME_JOINT_POS, RESCUER_ROBOT_CFG
 
 
 def make_rescuer_flat_env_cfg() -> ManagerBasedRlEnvCfg:
-    """Create one deterministic environment to check reset and action wiring."""
+    """Create the initial forward-tracking baseline with a fixed reset seed."""
     observations = {
         "policy": ObservationGroupCfg(
             terms={
@@ -60,9 +65,23 @@ def make_rescuer_flat_env_cfg() -> ManagerBasedRlEnvCfg:
                 ),
             ),
         },
-        rewards={},
+        rewards={
+            "track_linear_velocity": RewardTermCfg(
+                func=track_linear_velocity,
+                weight=1.0,
+                params={"std": 0.10, "command_name": "twist"},
+            ),
+        },
         terminations={
             "time_out": TerminationTermCfg(func=mdp.time_out, time_out=True),
+            "low_body": TerminationTermCfg(
+                func=mdp.root_height_below_minimum,
+                params={"minimum_height": 0.05},
+            ),
+            "bad_orientation": TerminationTermCfg(
+                func=mdp.bad_orientation,
+                params={"limit_angle": 0.8},
+            ),
         },
         sim=SimulationCfg(mujoco=MujocoCfg(timestep=0.002, integrator="implicitfast")),
         decimation=10,
