@@ -1,0 +1,1 @@
+"""Rescuer mjlab environment configurations."""
