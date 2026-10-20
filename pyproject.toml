@@ -26,3 +26,12 @@ mjlab_rescuer = "mjlab_rescuer.tasks"
 [build-system]
 requires = ["uv_build>=0.12.17,<0.13.0"]
 build-backend = "uv_build"
+
+# The lab network throttles pypi.org to ~50 KB/s (torch alone would take
+# half a day); the Aliyun mirror serves the same wheels at ~4 MB/s. Making it
+# the default index rewrites the locked wheel URLs to the mirror, so every
+# machine syncing this lock (lab servers, this Mac) goes through it.
+[[tool.uv.index]]
+name = "aliyun"
+url = "https://mirrors.aliyun.com/pypi/simple"
+default = true

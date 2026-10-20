@@ -17,6 +17,12 @@
         rgba="0.2 0.5 0.9 1"
       />
 
+      <!-- IMU frame. mjlab's velocity template reads these builtin sensors
+           by name (robot/imu_ang_vel, robot/imu_lin_vel, robot/imu_lin_acc,
+           robot/root_angmom — same names as the go1 model). The site sits at
+           the trunk origin; move it to the real board location once mounted. -->
+      <site name="imu" pos="0 0 0" size="0.004"/>
+
       <body name="front_left_upper_leg" pos="0.03 0.03 0">
         <joint
           name="front_left_hip"
@@ -61,6 +67,8 @@
           friction="1.0 0.005 0.0001"
           rgba="0.15 0.15 0.15 1"
         />
+        <!-- Foot frame for mjlab's foot_height_scan terrain sensor. -->
+        <site name="front_left_foot_site" pos="0 0 -0.045" size="0.004"/>
       </body>
       </body>
 
@@ -108,6 +116,8 @@
             friction="1.0 0.005 0.0001"
             rgba="0.15 0.15 0.15 1"
           />
+          <!-- Foot frame for mjlab's foot_height_scan terrain sensor. -->
+          <site name="front_right_foot_site" pos="0 0 -0.045" size="0.004"/>
         </body>
       </body>
 
@@ -155,6 +165,8 @@
             friction="1.0 0.005 0.0001"
             rgba="0.15 0.15 0.15 1"
           />
+          <!-- Foot frame for mjlab's foot_height_scan terrain sensor. -->
+          <site name="rear_left_foot_site" pos="0 0 -0.045" size="0.004"/>
         </body>
       </body>
 
@@ -202,6 +214,8 @@
             friction="1.0 0.005 0.0001"
             rgba="0.15 0.15 0.15 1"
           />
+          <!-- Foot frame for mjlab's foot_height_scan terrain sensor. -->
+          <site name="rear_right_foot_site" pos="0 0 -0.045" size="0.004"/>
         </body>
       </body>
 
@@ -291,7 +305,13 @@
 
   <!-- HD-1910-C001 reports output-shaft position and speed. These ideal
        simulation readings do not model encoder quantization or bus latency. -->
+  <!-- IMU sensors: same names as the go1 model so mjlab's velocity template
+       builtin-sensor references (robot/imu_ang_vel etc.) resolve unchanged. -->
   <sensor>
+    <gyro name="imu_ang_vel" site="imu"/>
+    <velocimeter name="imu_lin_vel" site="imu"/>
+    <accelerometer name="imu_lin_acc" site="imu"/>
+    <subtreeangmom name="root_angmom" body="trunk"/>
     <jointpos name="front_left_hip_pos" joint="front_left_hip"/>
     <jointvel name="front_left_hip_vel" joint="front_left_hip"/>
     <jointpos name="front_left_knee_pos" joint="front_left_knee"/>
