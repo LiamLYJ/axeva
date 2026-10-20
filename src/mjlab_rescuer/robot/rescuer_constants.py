@@ -35,5 +35,8 @@ RESCUER_ROBOT_CFG = EntityCfg(
     ),
     articulation=EntityArticulationInfoCfg(
         actuators=(XmlActuatorCfg(target_names_expr=tuple(HOME_JOINT_POS)),),
+        # Soft limits sit at 90% of the mechanical range (microduck/go1 value),
+        # feeding the dof_pos_limits reward before the hard stop is reached.
+        soft_joint_pos_limit_factor=0.9,
     ),
 )

@@ -1,116 +1,244 @@
-"""First flat-ground forward-velocity task for Rescuer.
+"""Rescuer flat-ground forward-velocity task.
 
-Step 1 (scaffolding): this env cfg is still the hand-rolled minimal version
-(no contact sensors, no domain randomization, no pose rewards). The task is
-registered in ``tasks/__init__.py`` and trains end-to-end; a later step
-migrates it onto mjlab's ``make_velocity_env_cfg()`` base template the way
-mjlab_microduck builds its envs.
+Step 3 (architecture): the env cfg now builds on mjlab's
+``make_velocity_env_cfg()`` base template the same way mjlab_microduck and the
+bundled go1 cfg do — sensors, observations, rewards, and events come from the
+shared template, and only robot-specific wiring is overridden here.
+Fine-tuning of reward weights / ranges / curricula is step 4.
 """
 
+import math
+from copy import deepcopy
+
 from mjlab.envs import ManagerBasedRlEnvCfg
-from mjlab.envs import mdp
 from mjlab.envs.mdp.actions import JointPositionActionCfg
 from mjlab.managers import (
-    ObservationGroupCfg,
     ObservationTermCfg,
     RewardTermCfg,
-    TerminationTermCfg,
 )
+from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.rl import (
     RslRlModelCfg,
     RslRlOnPolicyRunnerCfg,
     RslRlPpoAlgorithmCfg,
 )
-from mjlab.scene import SceneCfg
-from mjlab.sim import MujocoCfg, SimulationCfg
-from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg, track_linear_velocity
-from mjlab.terrains import TerrainEntityCfg
+from mjlab.sensor import (
+    ContactMatch,
+    ContactSensorCfg,
+    ObjRef,
+    RingPatternCfg,
+    TerrainHeightSensorCfg,
+)
+from mjlab.tasks.velocity import mdp
+from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
+from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
+from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
-from mjlab_rescuer.robot.rescuer_constants import HOME_JOINT_POS, RESCUER_ROBOT_CFG
+from mjlab_rescuer.robot.rescuer_constants import RESCUER_ROBOT_CFG
+
+
+FOOT_GEOM_NAMES = (
+    "front_left_foot",
+    "front_right_foot",
+    "rear_left_foot",
+    "rear_right_foot",
+)
+FOOT_SITE_NAMES = tuple(f"{name}_site" for name in FOOT_GEOM_NAMES)
 
 
 def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
-    """Create the initial forward-tracking baseline with a fixed reset seed."""
-    # Shared terms between actor and critic: mjlab's velocity template shares
-    # term objects the same way; deepcopy at the point where one group is
-    # mutated (the base-template migration does this for joint_pos/joint_vel).
-    terms = {
-        "base_ang_vel": ObservationTermCfg(func=mdp.base_ang_vel),
-        "projected_gravity": ObservationTermCfg(func=mdp.projected_gravity),
-        "command": ObservationTermCfg(
-            func=mdp.generated_commands,
-            params={"command_name": "twist"},
-        ),
-        "joint_pos": ObservationTermCfg(func=mdp.joint_pos_rel),
-        "joint_vel": ObservationTermCfg(func=mdp.joint_vel_rel),
-        "actions": ObservationTermCfg(func=mdp.last_action),
-    }
+    """Create the Rescuer flat velocity environment (base template + wiring)."""
 
-    # mjlab's runner reads exactly the "actor" and "critic" groups
-    # (rl/runner.py iterates over those two keys) — the old "policy" name
-    # would KeyError at runner init.
-    observations = {
-        "actor": ObservationGroupCfg(terms=terms),
-        # Not privileged yet (same terms as the actor); the base-template
-        # migration adds base_lin_vel / foot states here.
-        "critic": ObservationGroupCfg(terms=terms),
-    }
-
-    cfg = ManagerBasedRlEnvCfg(
-        scene=SceneCfg(
-            terrain=TerrainEntityCfg(terrain_type="plane"),
-            entities={"robot": RESCUER_ROBOT_CFG},
-            num_envs=1,
+    # --- Sensors. Replace the template's terrain ray scan with the microduck
+    # set: feet ground contact, self collision, per-foot terrain height scan.
+    # The foot sites were added to robot.xml in step 2.
+    feet_ground_cfg = ContactSensorCfg(
+        name="feet_ground_contact",
+        primary=ContactMatch(mode="geom", pattern=FOOT_GEOM_NAMES, entity="robot"),
+        secondary=ContactMatch(mode="body", pattern="terrain"),
+        fields=("found", "force"),
+        reduce="netforce",
+        num_slots=1,
+        track_air_time=True,
+    )
+    self_collision_cfg = ContactSensorCfg(
+        name="self_collision",
+        primary=ContactMatch(mode="subtree", pattern="trunk", entity="robot"),
+        secondary=ContactMatch(mode="subtree", pattern="trunk", entity="robot"),
+        fields=("found",),
+        reduce="none",
+        num_slots=1,
+    )
+    foot_height_scan_cfg = TerrainHeightSensorCfg(
+        name="foot_height_scan",
+        frame=tuple(
+            ObjRef(type="site", name=s, entity="robot") for s in FOOT_SITE_NAMES
         ),
-        observations=observations,
-        actions={
-            "joint_pos": JointPositionActionCfg(
-                entity_name="robot",
-                actuator_names=tuple(HOME_JOINT_POS),
-                scale=0.2,
-                use_default_offset=True,
-            ),
-        },
-        commands={
-            "twist": UniformVelocityCommandCfg(
-                entity_name="robot",
-                resampling_time_range=(2.0, 2.0),
-                rel_standing_envs=0.2,
-                ranges=UniformVelocityCommandCfg.Ranges(
-                    lin_vel_x=(0.0, 0.15),
-                    lin_vel_y=(0.0, 0.0),
-                    ang_vel_z=(0.0, 0.0),
-                ),
-            ),
-        },
-        rewards={
-            "track_linear_velocity": RewardTermCfg(
-                func=track_linear_velocity,
-                weight=1.0,
-                params={"std": 0.10, "command_name": "twist"},
-            ),
-        },
-        terminations={
-            "time_out": TerminationTermCfg(func=mdp.time_out, time_out=True),
-            "low_body": TerminationTermCfg(
-                func=mdp.root_height_below_minimum,
-                params={"minimum_height": 0.05},
-            ),
-            "bad_orientation": TerminationTermCfg(
-                func=mdp.bad_orientation,
-                params={"limit_angle": 0.8},
-            ),
-        },
-        sim=SimulationCfg(mujoco=MujocoCfg(timestep=0.002, integrator="implicitfast")),
-        decimation=10,
-        episode_length_s=2.0,
-        seed=0,
+        pattern=RingPatternCfg.single_ring(radius=0.04, num_samples=2),
+        ray_alignment="yaw",
+        max_distance=1.0,
+        exclude_parent_body=True,
+        include_geom_groups=(0,),  # Terrain only.
+        debug_vis=False,
     )
 
+    cfg = make_velocity_env_cfg()
+
+    # --- Scene.
+    cfg.scene.entities = {"robot": RESCUER_ROBOT_CFG}
+    cfg.scene.sensors = (feet_ground_cfg, self_collision_cfg, foot_height_scan_cfg)
+    cfg.viewer.body_name = "trunk"
+    cfg.viewer.distance = 1.5
+
+    # --- Actions. Action = residual around the home stance
+    # (use_default_offset=True reads default_joint_pos from the entity's
+    # init_state, i.e. HOME_JOINT_POS). ±0.5 rad covers the swing needed for
+    # walking; retune in step 4.
+    joint_pos_action = cfg.actions["joint_pos"]
+    assert isinstance(joint_pos_action, JointPositionActionCfg)
+    joint_pos_action.scale = 0.5
+
+    # --- Observations.
+    # The real robot has no velocity estimate: base_lin_vel is privileged
+    # (critic only), same as microduck. The terrain_scan sensor is gone, so
+    # drop its obs term from both groups.
+    del cfg.observations["actor"].terms["base_lin_vel"]
+    del cfg.observations["actor"].terms["height_scan"]
+    del cfg.observations["critic"].terms["height_scan"]
+    cfg.observations["critic"].terms["base_lin_vel"] = ObservationTermCfg(
+        func=mdp.base_lin_vel,
+        scale=1.0,
+    )
+
+    # Actor and critic share the joint_pos/joint_vel term objects from the
+    # template — deepcopy before mutating one side (microduck convention).
+    for grp in ("actor", "critic"):
+        for term in ("joint_pos", "joint_vel"):
+            cfg.observations[grp].terms[term] = deepcopy(
+                cfg.observations[grp].terms[term]
+            )
+
+    # Encoder-bias DR: the startup event randomizes a per-env constant joint
+    # encoder offset; feed the biased pos to the actor only (what the real
+    # encoders report), critic keeps the true value.
+    cfg.observations["actor"].terms["joint_pos"].params["biased"] = True
+    cfg.observations["critic"].terms["joint_pos"].params["biased"] = False
+
+    # Tight, hardware-plausible sensor noise (microduck values). The critic
+    # group has enable_corruption=False, so it sees clean data.
+    cfg.observations["actor"].terms["base_ang_vel"].noise = Unoise(
+        n_min=-0.03, n_max=0.03
+    )
+    cfg.observations["actor"].terms["projected_gravity"].noise = Unoise(
+        n_min=-0.01, n_max=0.01
+    )
+    cfg.observations["actor"].terms["joint_pos"].noise = Unoise(
+        n_min=-0.001, n_max=0.001
+    )
+    cfg.observations["actor"].terms["joint_vel"].noise = Unoise(
+        n_min=-0.25, n_max=0.25
+    )
+
+    # --- Commands. Fixed, modest ranges (no widening curriculum yet).
+    # heading_command stays OFF so the command vector is the 3D twist.
+    command: UniformVelocityCommandCfg = cfg.commands["twist"]
+    command.ranges.lin_vel_x = (-0.3, 0.3)
+    command.ranges.lin_vel_y = (-0.2, 0.2)
+    command.ranges.ang_vel_z = (-0.5, 0.5)
+    command.rel_standing_envs = 0.1
+    command.rel_heading_envs = 0.0
+    command.viz.z_offset = 0.5
+
+    # --- Events.
+    # Reset pose: small drop from air (relative to the default root pose, like
+    # microduck's +12..13 cm) forces the policy to learn landing.
+    cfg.events["reset_base"].params["pose_range"]["z"] = (0.10, 0.12)
+    cfg.events["foot_friction"].params["asset_cfg"].geom_names = FOOT_GEOM_NAMES
+    cfg.events["foot_friction"].params["ranges"] = (0.7, 1.3)
+    cfg.events["base_com"].params["asset_cfg"].body_names = ("trunk",)
+    # Small fixed CoM offsets — microduck's curriculum START value; ramping is
+    # step 4. Per-axis ranges shape matches the template.
+    cfg.events["base_com"].params["ranges"] = {
+        0: (-0.003, 0.003),
+        1: (-0.003, 0.003),
+        2: (-0.003, 0.003),
+    }
+    # Velocity pushes every 3-6 s, ±0.3 m/s (microduck ranges: bigger than max
+    # walk speed every 1-3 s trains a permanently nervous gait).
+    cfg.events["push_robot"].interval_range_s = (3.0, 6.0)
+    cfg.events["push_robot"].params["velocity_range"] = {
+        "x": (-0.3, 0.3),
+        "y": (-0.3, 0.3),
+    }
+
+    # --- Rewards. Weights/std tuned to the 8-DOF quadruped scale, starting
+    # from microduck's recipe and go1's quadruped pose stds.
+    cfg.rewards["track_linear_velocity"].weight = 2.0
+    cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.1)
+    cfg.rewards["track_angular_velocity"].weight = 2.0
+    cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.5)
+
+    cfg.rewards["upright"].weight = 1.0
+    cfg.rewards["upright"].params["std"] = math.sqrt(0.1)
+    cfg.rewards["upright"].params["asset_cfg"].body_names = ("trunk",)
+
+    cfg.rewards["pose"].weight = 1.0
+    cfg.rewards["pose"].params["std_standing"] = {
+        r".*hip.*": 0.1,
+        r".*knee.*": 0.1,
+    }
+    cfg.rewards["pose"].params["std_walking"] = {
+        r".*hip.*": 0.3,
+        r".*knee.*": 0.35,
+    }
+    cfg.rewards["pose"].params["std_running"] = cfg.rewards["pose"].params[
+        "std_walking"
+    ]
+
+    cfg.rewards["body_ang_vel"].weight = -0.05
+    cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk",)
+    cfg.rewards["angular_momentum"].weight = -0.02
+
+    # Air-time window [0.125, 0.300] s — quadruped trot swing phases fit this
+    # same microduck window; verify against actual gait in step 4.
+    cfg.rewards["air_time"].weight = 3.0
+    cfg.rewards["air_time"].params["command_threshold"] = 0.01
+    cfg.rewards["air_time"].params["threshold_min"] = 0.125
+    cfg.rewards["air_time"].params["threshold_max"] = 0.300
+
+    cfg.rewards["foot_clearance"].params["command_threshold"] = 0.01
+    cfg.rewards["foot_clearance"].params["target_height"] = 0.02
+    cfg.rewards["foot_swing_height"].params["command_threshold"] = 0.01
+    cfg.rewards["foot_swing_height"].params["target_height"] = 0.02
+    cfg.rewards["foot_slip"].weight = -0.1
+    cfg.rewards["foot_slip"].params["command_threshold"] = 0.01
+    for reward_name in ["foot_clearance", "foot_slip"]:
+        cfg.rewards[reward_name].params["asset_cfg"].site_names = FOOT_SITE_NAMES
+    cfg.rewards.pop("soft_landing", None)
+
+    # Self-collision penalty (legs vs trunk); the legs cannot actually reach
+    # far enough to crash into each other, but a positive signal keeps them
+    # clear of the trunk box.
+    cfg.rewards["self_collisions"] = RewardTermCfg(
+        func=mdp.self_collision_cost,
+        weight=-1.0,
+        params={"sensor_name": self_collision_cfg.name},
+    )
+
+    # --- Curricula. Flat terrain + fixed command ranges: drop the template's
+    # terrain-level and velocity-ramp curricula. Step 4 adds staged ramps
+    # (standing fraction, action-rate weight, CoM range).
+    del cfg.curriculum["terrain_levels"]
+    del cfg.curriculum["command_vel"]
+
+    # --- Play mode.
     if play:
         # Effectively infinite episode for interactive play (mirrors mjlab's
         # go1 play cfg).
         cfg.episode_length_s = int(1e9)
+        cfg.observations["actor"].enable_corruption = False
+        cfg.events.pop("push_robot", None)
+        cfg.curriculum = {}
 
     return cfg
 
