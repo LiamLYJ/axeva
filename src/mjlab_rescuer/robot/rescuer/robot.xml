@@ -59,10 +59,10 @@
           rgba="0.9 0.8 0.2 1"
         />
         <geom
-          name="front_left_foot"
-          type="sphere"
-          pos="0 0 -0.045"
-          size="0.007"
+        name="front_left_foot"
+        type="box"
+        pos="0 0 -0.048"
+        size="0.009 0.009 0.004"
           mass="0.002"
           friction="1.0 0.005 0.0001"
           rgba="0.15 0.15 0.15 1"
@@ -108,10 +108,10 @@
             rgba="0.8 0.6 0.2 1"
           />
           <geom
-            name="front_right_foot"
-            type="sphere"
-            pos="0 0 -0.045"
-            size="0.007"
+        name="front_right_foot"
+        type="box"
+        pos="0 0 -0.048"
+        size="0.009 0.009 0.004"
             mass="0.002"
             friction="1.0 0.005 0.0001"
             rgba="0.15 0.15 0.15 1"
@@ -157,10 +157,10 @@
             rgba="0.2 0.6 0.3 1"
           />
           <geom
-            name="rear_left_foot"
-            type="sphere"
-            pos="0 0 -0.045"
-            size="0.007"
+        name="rear_left_foot"
+        type="box"
+        pos="0 0 -0.048"
+        size="0.009 0.009 0.004"
             mass="0.002"
             friction="1.0 0.005 0.0001"
             rgba="0.15 0.15 0.15 1"
@@ -206,10 +206,10 @@
             rgba="0.3 0.5 0.8 1"
           />
           <geom
-            name="rear_right_foot"
-            type="sphere"
-            pos="0 0 -0.045"
-            size="0.007"
+        name="rear_right_foot"
+        type="box"
+        pos="0 0 -0.048"
+        size="0.009 0.009 0.004"
             mass="0.002"
             friction="1.0 0.005 0.0001"
             rgba="0.15 0.15 0.15 1"
@@ -222,86 +222,12 @@
     </body>
   </worldbody>
 
-  <!-- HD-1910-C001 first-pass model at nominal 7.4 V.
-       0.363 N·m is the published rated torque; 1.47 N·m is stall torque
-       and must not be used as a continuous joint-force limit. The position
-       gains below are simulation placeholders, not identified servo gains.
-       This model still omits voltage, speed-dependent torque and backlash. -->
-  <actuator>
+  <!-- NO <actuator> block here on purpose: the mjlab entity cfg injects
+       DcMotorActuatorCfg (torque-speed curve) for every HOME_JOINT_POS joint.
+       Keeping XML actuators too would double-actuate each joint.
+       Plain-MuJoCo scripts use scene.xml, which declares an equivalent
+       position-actuator block for standalone viewing. -->
 
-  <position
-    name="front_left_hip_motor"
-    joint="front_left_hip"
-    kp="1"
-    kv="0.05"
-    ctrlrange="-0.6 0.6"
-    forcerange="-0.363 0.363"
-  />
-
-  <position
-    name="front_left_knee_motor"
-    joint="front_left_knee"
-    kp="1"
-    kv="0.04"
-    ctrlrange="-0.1 1.0"
-    forcerange="-0.363 0.363"
-  />
-
-  <position
-    name="front_right_hip_motor"
-    joint="front_right_hip"
-    kp="1"
-    kv="0.05"
-    ctrlrange="-0.6 0.6"
-    forcerange="-0.363 0.363"
-  />
-
-  <position
-    name="front_right_knee_motor"
-    joint="front_right_knee"
-    kp="1"
-    kv="0.04"
-    ctrlrange="-0.1 1.0"
-    forcerange="-0.363 0.363"
-  />
-
-  <position
-    name="rear_left_hip_motor"
-    joint="rear_left_hip"
-    kp="1"
-    kv="0.05"
-    ctrlrange="-0.6 0.6"
-    forcerange="-0.363 0.363"
-  />
-
-  <position
-    name="rear_left_knee_motor"
-    joint="rear_left_knee"
-    kp="1"
-    kv="0.04"
-    ctrlrange="-0.6 0.1"
-    forcerange="-0.363 0.363"
-  />
-
-  <position
-    name="rear_right_hip_motor"
-    joint="rear_right_hip"
-    kp="1"
-    kv="0.05"
-    ctrlrange="-0.6 0.6"
-    forcerange="-0.363 0.363"
-  />
-
-  <position
-    name="rear_right_knee_motor"
-    joint="rear_right_knee"
-    kp="1"
-    kv="0.04"
-    ctrlrange="-0.6 0.1"
-    forcerange="-0.363 0.363"
-  />
-
-  </actuator>
 
   <!-- HD-1910-C001 reports output-shaft position and speed. These ideal
        simulation readings do not model encoder quantization or bus latency. -->

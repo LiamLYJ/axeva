@@ -18,10 +18,23 @@
 
   <keyframe>
     <key name="home"
-      qpos="0 0 0.095 1 0 0 0
+      qpos="0 0 0.098 1 0 0 0
             -0.3 0.3 -0.3 0.3
             0.3 -0.3 0.3 -0.3"
       ctrl="-0.3 0.3 -0.3 0.3
             0.3 -0.3 0.3 -0.3"/>
   </keyframe>
+
+  <!-- Standalone-viewing actuators (the mjlab training path injects its own
+       DcMotorActuatorCfg and never loads this file). -->
+  <actuator>
+    <position name="front_left_hip_motor" joint="front_left_hip" kp="10" kv="0.2" ctrlrange="-0.6 0.6" forcerange="-0.363 0.363"/>
+    <position name="front_left_knee_motor" joint="front_left_knee" kp="10" kv="0.2" ctrlrange="-0.1 1.0" forcerange="-0.363 0.363"/>
+    <position name="front_right_hip_motor" joint="front_right_hip" kp="10" kv="0.2" ctrlrange="-0.6 0.6" forcerange="-0.363 0.363"/>
+    <position name="front_right_knee_motor" joint="front_right_knee" kp="10" kv="0.2" ctrlrange="-0.1 1.0" forcerange="-0.363 0.363"/>
+    <position name="rear_left_hip_motor" joint="rear_left_hip" kp="10" kv="0.2" ctrlrange="-0.6 0.6" forcerange="-0.363 0.363"/>
+    <position name="rear_left_knee_motor" joint="rear_left_knee" kp="10" kv="0.2" ctrlrange="-0.6 0.1" forcerange="-0.363 0.363"/>
+    <position name="rear_right_hip_motor" joint="rear_right_hip" kp="10" kv="0.2" ctrlrange="-0.6 0.6" forcerange="-0.363 0.363"/>
+    <position name="rear_right_knee_motor" joint="rear_right_knee" kp="10" kv="0.2" ctrlrange="-0.6 0.1" forcerange="-0.363 0.363"/>
+  </actuator>
 </mujoco>

@@ -1,10 +1,13 @@
 """Rescuer flat-ground forward-velocity task.
 
-Step 3 (architecture): the env cfg now builds on mjlab's
+Step 3 (architecture): the env cfg builds on mjlab's
 ``make_velocity_env_cfg()`` base template the same way mjlab_microduck and the
 bundled go1 cfg do — sensors, observations, rewards, and events come from the
 shared template, and only robot-specific wiring is overridden here.
-Fine-tuning of reward weights / ranges / curricula is step 4.
+
+Step 4 (curricula): microduck's proven ramps — action-rate weight tightens
+after the gait bootstraps, the standing-env fraction grows once walking is
+established, and the CoM randomization range widens gradually.
 """
 
 import math
@@ -13,8 +16,10 @@ from copy import deepcopy
 from mjlab.envs import ManagerBasedRlEnvCfg
 from mjlab.envs.mdp.actions import JointPositionActionCfg
 from mjlab.managers import (
+    CurriculumTermCfg,
     ObservationTermCfg,
     RewardTermCfg,
+    TerminationTermCfg,
 )
 from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.rl import (
@@ -35,7 +40,10 @@ from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
 from mjlab_rescuer.robot.rescuer_constants import RESCUER_ROBOT_CFG
+from mjlab_rescuer.tasks import mdp as rescuer_mdp
 
+# Curriculum stages are expressed in env steps: iteration * NUM_STEPS_PER_ENV.
+NUM_STEPS_PER_ENV = 24
 
 FOOT_GEOM_NAMES = (
     "front_left_foot",
@@ -85,6 +93,14 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg = make_velocity_env_cfg()
 
     # --- Scene.
+    # CRITICAL: the velocity template defaults to the ROUGH terrain generator
+    # (ROUGH_TERRAINS_CFG + max_init_terrain_level=5). Until step 4, this env
+    # was silently training on random stairs/slopes: env origins sit at the
+    # generated heightfield cells (z=-0.39 observed), robots spawned inside
+    # slopes and every "fell_over" metric was terrain, not policy. These two
+    # lines are the microduck flat override.
+    cfg.scene.terrain.terrain_type = "plane"
+    cfg.scene.terrain.terrain_generator = None
     cfg.scene.entities = {"robot": RESCUER_ROBOT_CFG}
     cfg.scene.sensors = (feet_ground_cfg, self_collision_cfg, foot_height_scan_cfg)
     cfg.viewer.body_name = "trunk"
@@ -140,24 +156,39 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     )
 
     # --- Commands. Fixed, modest ranges (no widening curriculum yet).
-    # heading_command stays OFF so the command vector is the 3D twist.
+    # heading_command MUST stay off: the template default is True, which puts
+    # a heading ANGLE (±pi) in the third command slot. track_angular_velocity
+    # compares that slot against the yaw RATE (rad/s) — a garbage signal that
+    # polluted the entire yaw channel in the step4a/b runs (error_vel_yaw ~1.2
+    # with |cmd| <= 0.5, and the eval harness showed obs commands outside our
+    # ranges). With heading off the command vector is the 3D twist [vx, vy, wz].
+    # rel_standing_envs starts small and is ramped by the curriculum below
+    # (zero-command behavior is the deployment idle state, but too many
+    # standing envs early on slows gait discovery).
     command: UniformVelocityCommandCfg = cfg.commands["twist"]
+    command.heading_command = False
+    command.ranges.heading = None  # Required once heading_command is off.
     command.ranges.lin_vel_x = (-0.3, 0.3)
     command.ranges.lin_vel_y = (-0.2, 0.2)
     command.ranges.ang_vel_z = (-0.5, 0.5)
-    command.rel_standing_envs = 0.1
+    command.rel_standing_envs = 0.02
     command.rel_heading_envs = 0.0
+    # command.debug_vis = False
     command.viz.z_offset = 0.5
 
     # --- Events.
-    # Reset pose: small drop from air (relative to the default root pose, like
-    # microduck's +12..13 cm) forces the policy to learn landing.
-    cfg.events["reset_base"].params["pose_range"]["z"] = (0.10, 0.12)
+    # Reset pose: near-ground (0..2 cm above default). The air-drop reset
+    # (microduck +12..13 cm) is for BAM-actuated robots whose voltage-limited
+    # compliance absorbs landings; our rigid XML PD (kp=10) topples on every
+    # drop — step4d/e measured 23-25 falls per episode, dominated by
+    # reset-falls. Landing-from-air can come back once the real actuator
+    # model lands (step 7).
+    cfg.events["reset_base"].params["pose_range"]["z"] = (0.0, 0.02)
     cfg.events["foot_friction"].params["asset_cfg"].geom_names = FOOT_GEOM_NAMES
     cfg.events["foot_friction"].params["ranges"] = (0.7, 1.3)
     cfg.events["base_com"].params["asset_cfg"].body_names = ("trunk",)
-    # Small fixed CoM offsets — microduck's curriculum START value; ramping is
-    # step 4. Per-axis ranges shape matches the template.
+    # CoM offsets start at microduck's curriculum START value; the range is
+    # ramped by the com_range curriculum below.
     cfg.events["base_com"].params["ranges"] = {
         0: (-0.003, 0.003),
         1: (-0.003, 0.003),
@@ -177,6 +208,15 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.1)
     cfg.rewards["track_angular_velocity"].weight = 2.0
     cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.5)
+    # L2 yaw cost with a live gradient at large errors — the Gaussian alone
+    # let step4i converge to a constant ~3.7 rad/s spin (cost ~1.4/step at
+    # that error, decisive against the air_time gain; negligible when
+    # tracking well).
+    cfg.rewards["yaw_tracking_l2"] = RewardTermCfg(
+        func=rescuer_mdp.yaw_tracking_l2,
+        weight=-0.1,
+        params={"command_name": "twist"},
+    )
 
     cfg.rewards["upright"].weight = 1.0
     cfg.rewards["upright"].params["std"] = math.sqrt(0.1)
@@ -199,12 +239,16 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk",)
     cfg.rewards["angular_momentum"].weight = -0.02
 
-    # Air-time window [0.125, 0.300] s — quadruped trot swing phases fit this
-    # same microduck window; verify against actual gait in step 4.
+    # Air-time window [0.1, 0.5] s for the BOOTSTRAP phase. The 1000-iter
+    # probe showed feet staying airborne ~0.7 s (slow tentative steps) while
+    # microduck (0.125, 0.3) window scored them as zero — so stepping got no
+    # gradient and the deterministic policy collapsed to standing still.
+    # Reward what the robot can currently produce; tighten toward
+    # [0.125, 0.3] once a real trot exists.
     cfg.rewards["air_time"].weight = 3.0
     cfg.rewards["air_time"].params["command_threshold"] = 0.01
-    cfg.rewards["air_time"].params["threshold_min"] = 0.125
-    cfg.rewards["air_time"].params["threshold_max"] = 0.300
+    cfg.rewards["air_time"].params["threshold_min"] = 0.1
+    cfg.rewards["air_time"].params["threshold_max"] = 0.5
 
     cfg.rewards["foot_clearance"].params["command_threshold"] = 0.01
     cfg.rewards["foot_clearance"].params["target_height"] = 0.02
@@ -225,11 +269,75 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         params={"sensor_name": self_collision_cfg.name},
     )
 
-    # --- Curricula. Flat terrain + fixed command ranges: drop the template's
-    # terrain-level and velocity-ramp curricula. Step 4 adds staged ramps
-    # (standing fraction, action-rate weight, CoM range).
+    # NaN guards: the critic's sensor-derived obs terms read contact/raycast
+    # data that can go non-finite under degenerate contact impulses (stiff
+    # actuators + falls). Sanitize them and terminate envs whose physics
+    # state went NaN before it cascades into the buffers (step4e crash).
+    for _term, _safe in (
+        ("foot_contact_forces", rescuer_mdp.foot_contact_forces_safe),
+        ("foot_height", rescuer_mdp.foot_height_safe),
+        ("foot_air_time", rescuer_mdp.foot_air_time_safe),
+    ):
+        if _term in cfg.observations["critic"].terms:
+            cfg.observations["critic"].terms[_term].func = _safe
+    cfg.terminations["nan_state"] = TerminationTermCfg(
+        func=rescuer_mdp.robot_state_is_nan,
+        time_out=False,
+        params={"sensor_names": (feet_ground_cfg.name,)},
+    )
+
+    # --- Curricula.
+    # Flat terrain + fixed command ranges: drop the template's terrain-level
+    # and velocity-ramp curricula.
     del cfg.curriculum["terrain_levels"]
     del cfg.curriculum["command_vel"]
+
+    # Action-rate smoothing: gentle while the gait bootstraps, then tighten to
+    # -1.0 by iteration 1500. An attempt-tax active during skill discovery
+    # makes "do nothing" optimal (microduck lesson) — hence the late ramp.
+    cfg.curriculum["action_rate_weight"] = CurriculumTermCfg(
+        func=mdp.reward_curriculum,
+        params={
+            "reward_name": "action_rate_l2",
+            "stages": [
+                {"step": 0, "weight": -0.1},
+                {"step": 1000 * NUM_STEPS_PER_ENV, "weight": -0.2},
+                {"step": 1250 * NUM_STEPS_PER_ENV, "weight": -0.4},
+                {"step": 1500 * NUM_STEPS_PER_ENV, "weight": -0.6},
+                {"step": 1750 * NUM_STEPS_PER_ENV, "weight": -0.8},
+                {"step": 2000 * NUM_STEPS_PER_ENV, "weight": -1.0},
+            ],
+        },
+    )
+
+    # Standing envs: 2% -> 25% by iteration 2000.
+    cfg.curriculum["standing_envs"] = CurriculumTermCfg(
+        func=rescuer_mdp.standing_envs_curriculum,
+        params={
+            "command_name": "twist",
+            "standing_stages": [
+                {"step": 0, "rel_standing_envs": 0.02},
+                {"step": 1000 * NUM_STEPS_PER_ENV, "rel_standing_envs": 0.05},
+                {"step": 1500 * NUM_STEPS_PER_ENV, "rel_standing_envs": 0.1},
+                {"step": 2000 * NUM_STEPS_PER_ENV, "rel_standing_envs": 0.15},
+            ],
+        },
+    )
+
+    # CoM randomization range: ±3 mm -> ±15 mm by iteration 1500 (microduck
+    # cap — beyond the foot support polygon balance becomes unlearnable).
+    cfg.curriculum["com_range"] = CurriculumTermCfg(
+        func=rescuer_mdp.com_range_curriculum,
+        params={
+            "event_name": "base_com",
+            "range_stages": [
+                {"step": 0, "range": 0.003},
+                {"step": 1000 * NUM_STEPS_PER_ENV, "range": 0.005},
+                {"step": 1500 * NUM_STEPS_PER_ENV, "range": 0.01},
+                {"step": 2000 * NUM_STEPS_PER_ENV, "range": 0.015},
+            ],
+        },
+    )
 
     # --- Play mode.
     if play:
