@@ -1,14 +1,4 @@
-"""Rescuer flat-ground forward-velocity task.
-
-Step 3 (architecture): the env cfg builds on mjlab's
-``make_velocity_env_cfg()`` base template the same way mjlab_microduck and the
-bundled go1 cfg do — sensors, observations, rewards, and events come from the
-shared template, and only robot-specific wiring is overridden here.
-
-Step 4 (curricula): microduck's proven ramps — action-rate weight tightens
-after the gait bootstraps, the standing-env fraction grows once walking is
-established, and the CoM randomization range widens gradually.
-"""
+"""Flat velocity tracking for the HD-1910 MicroDuck-shaped Rescuer."""
 
 import math
 from copy import deepcopy
@@ -17,11 +7,11 @@ from mjlab.envs import ManagerBasedRlEnvCfg
 from mjlab.envs.mdp.actions import JointPositionActionCfg
 from mjlab.managers import (
     CurriculumTermCfg,
+    EventTermCfg,
     ObservationTermCfg,
     RewardTermCfg,
     TerminationTermCfg,
 )
-from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.rl import (
     RslRlModelCfg,
     RslRlOnPolicyRunnerCfg,
@@ -46,26 +36,17 @@ from mjlab_rescuer.tasks import mdp as rescuer_mdp
 NUM_STEPS_PER_ENV = 24
 
 # Fraction of envs forced to turn in place (lin=0, |ang| in [0.4*max, max])
-# each resample — independent uniform sampling leaves pure turning ~2% of the
-# experience and spin commands stay untrained (step5 eval overshot turn
-# commands 3x; same finding as microduck's 2026-07 audit).
+# each resample so pure turning is represented during training.
 TURN_IN_PLACE_FRACTION = 0.15
 
-FOOT_GEOM_NAMES = (
-    "front_left_foot",
-    "front_right_foot",
-    "rear_left_foot",
-    "rear_right_foot",
-)
-FOOT_SITE_NAMES = tuple(f"{name}_site" for name in FOOT_GEOM_NAMES)
+FOOT_GEOM_NAMES = ("left_foot_collision", "right_foot_collision")
+FOOT_SITE_NAMES = ("left_foot", "right_foot")
 
 
 def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     """Create the Rescuer flat velocity environment (base template + wiring)."""
 
-    # --- Sensors. Replace the template's terrain ray scan with the microduck
-    # set: feet ground contact, self collision, per-foot terrain height scan.
-    # The foot sites were added to robot.xml in step 2.
+    # Match the original walking MJCF's two foot collision meshes and sites.
     feet_ground_cfg = ContactSensorCfg(
         name="feet_ground_contact",
         primary=ContactMatch(mode="geom", pattern=FOOT_GEOM_NAMES, entity="robot"),
@@ -77,8 +58,8 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     )
     self_collision_cfg = ContactSensorCfg(
         name="self_collision",
-        primary=ContactMatch(mode="subtree", pattern="trunk", entity="robot"),
-        secondary=ContactMatch(mode="subtree", pattern="trunk", entity="robot"),
+        primary=ContactMatch(mode="subtree", pattern="trunk_base", entity="robot"),
+        secondary=ContactMatch(mode="subtree", pattern="trunk_base", entity="robot"),
         fields=("found",),
         reduce="none",
         num_slots=1,
@@ -99,26 +80,18 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg = make_velocity_env_cfg()
 
     # --- Scene.
-    # CRITICAL: the velocity template defaults to the ROUGH terrain generator
-    # (ROUGH_TERRAINS_CFG + max_init_terrain_level=5). Until step 4, this env
-    # was silently training on random stairs/slopes: env origins sit at the
-    # generated heightfield cells (z=-0.39 observed), robots spawned inside
-    # slopes and every "fell_over" metric was terrain, not policy. These two
-    # lines are the microduck flat override.
+    # The base velocity template uses rough terrain by default.
     cfg.scene.terrain.terrain_type = "plane"
     cfg.scene.terrain.terrain_generator = None
     cfg.scene.entities = {"robot": RESCUER_ROBOT_CFG}
     cfg.scene.sensors = (feet_ground_cfg, self_collision_cfg, foot_height_scan_cfg)
-    cfg.viewer.body_name = "trunk"
+    cfg.viewer.body_name = "trunk_base"
     cfg.viewer.distance = 1.5
 
-    # --- Actions. Action = residual around the home stance
-    # (use_default_offset=True reads default_joint_pos from the entity's
-    # init_state, i.e. HOME_JOINT_POS). ±0.5 rad covers the swing needed for
-    # walking; retune in step 4.
+    # Residual joint position actions around the MicroDuck STAND2 pose.
     joint_pos_action = cfg.actions["joint_pos"]
     assert isinstance(joint_pos_action, JointPositionActionCfg)
-    joint_pos_action.scale = 0.5
+    joint_pos_action.scale = 1.0
 
     # --- Observations.
     # The real robot has no velocity estimate: base_lin_vel is privileged
@@ -164,10 +137,8 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # --- Commands. Fixed, modest ranges (no widening curriculum yet).
     # heading_command MUST stay off: the template default is True, which puts
     # a heading ANGLE (±pi) in the third command slot. track_angular_velocity
-    # compares that slot against the yaw RATE (rad/s) — a garbage signal that
-    # polluted the entire yaw channel in the step4a/b runs (error_vel_yaw ~1.2
-    # with |cmd| <= 0.5, and the eval harness showed obs commands outside our
-    # ranges). With heading off the command vector is the 3D twist [vx, vy, wz].
+    # compares that slot against yaw RATE (rad/s). With heading off the
+    # command vector is the 3D twist [vx, vy, wz].
     # rel_standing_envs starts small and is ramped by the curriculum below
     # (zero-command behavior is the deployment idle state, but too many
     # standing envs early on slows gait discovery).
@@ -189,16 +160,15 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.commands["twist"].rel_turn_in_place_envs = TURN_IN_PLACE_FRACTION
 
     # --- Events.
-    # Reset pose: near-ground (0..2 cm above default). The air-drop reset
-    # (microduck +12..13 cm) is for BAM-actuated robots whose voltage-limited
-    # compliance absorbs landings; our rigid XML PD (kp=10) topples on every
-    # drop — step4d/e measured 23-25 falls per episode, dominated by
-    # reset-falls. Landing-from-air can come back once the real actuator
-    # model lands (step 7).
-    cfg.events["reset_base"].params["pose_range"]["z"] = (0.0, 0.02)
+    # BAM writes per-world friction and damping; mjlab must expand both fields.
+    cfg.events["expand_bam_friction_fields"] = EventTermCfg(
+        func=rescuer_mdp.expand_bam_friction_fields,
+        mode="startup",
+    )
+    cfg.events["reset_base"].params["pose_range"]["z"] = (0.12, 0.13)
     cfg.events["foot_friction"].params["asset_cfg"].geom_names = FOOT_GEOM_NAMES
     cfg.events["foot_friction"].params["ranges"] = (0.7, 1.3)
-    cfg.events["base_com"].params["asset_cfg"].body_names = ("trunk",)
+    cfg.events["base_com"].params["asset_cfg"].body_names = ("trunk_base",)
     # CoM offsets start at microduck's curriculum START value; the range is
     # ramped by the com_range curriculum below.
     cfg.events["base_com"].params["ranges"] = {
@@ -214,20 +184,14 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         "y": (-0.3, 0.3),
     }
 
-    # --- Rewards. Weights/std tuned to the 8-DOF quadruped scale, starting
-    # from microduck's recipe and go1's quadruped pose stds.
-    # Tracking stds tightened after the step4j eval: with sqrt(0.1)/sqrt(0.5)
-    # the policy stopped at 67-80% of the commanded speed and overshot turn
-    # commands 2.5x (err 0.75 rad/s still scored 0.32). Tighter Gaussians
-    # raise the precision bar for the step5 long run.
+    # --- Rewards. Keep the existing tracking objective; wire it to two legs.
+    # Keep the previous Rescuer tracking tolerances for this first baseline;
+    # they have not yet been tuned against the HD-1910 robot.
     cfg.rewards["track_linear_velocity"].weight = 2.0
     cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.05)
     cfg.rewards["track_angular_velocity"].weight = 2.0
     cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.25)
-    # L2 yaw cost with a live gradient at large errors — the Gaussian alone
-    # let step4i converge to a constant ~3.7 rad/s spin (cost ~1.4/step at
-    # that error, decisive against the air_time gain; negligible when
-    # tracking well).
+    # L2 yaw cost retains a gradient when the Gaussian tracking reward is tiny.
     cfg.rewards["yaw_tracking_l2"] = RewardTermCfg(
         func=rescuer_mdp.yaw_tracking_l2,
         weight=-0.1,
@@ -236,35 +200,42 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
     cfg.rewards["upright"].weight = 1.0
     cfg.rewards["upright"].params["std"] = math.sqrt(0.1)
-    cfg.rewards["upright"].params["asset_cfg"].body_names = ("trunk",)
+    cfg.rewards["upright"].params["asset_cfg"].body_names = ("trunk_base",)
 
     cfg.rewards["pose"].weight = 1.0
     cfg.rewards["pose"].params["std_standing"] = {
-        r".*hip.*": 0.1,
-        r".*knee.*": 0.1,
+        r".*hip_yaw.*": 0.1,
+        r".*hip_roll.*": 0.05,
+        r".*hip_pitch.*": 0.15,
+        r".*knee.*": 0.15,
+        r".*ankle.*": 0.1,
+        r".*neck_pitch.*": 0.1,
+        r".*head.*": 0.1,
     }
     cfg.rewards["pose"].params["std_walking"] = {
-        r".*hip.*": 0.3,
-        r".*knee.*": 0.35,
+        r".*hip_yaw.*": 0.3,
+        r".*hip_roll.*": 0.05,
+        r".*hip_pitch.*": 0.4,
+        r".*knee.*": 0.4,
+        r".*ankle.*": 0.25,
+        r".*neck_pitch.*": 0.2,
+        r".*head.*": 0.2,
     }
+    # The first experiment only commands body velocity, so head joints stay
+    # near home instead of becoming uncontrolled counterweights.
     cfg.rewards["pose"].params["std_running"] = cfg.rewards["pose"].params[
         "std_walking"
     ]
 
     cfg.rewards["body_ang_vel"].weight = -0.05
-    cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk",)
+    cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("trunk_base",)
     cfg.rewards["angular_momentum"].weight = -0.02
 
-    # Air-time window [0.1, 0.5] s for the BOOTSTRAP phase. The 1000-iter
-    # probe showed feet staying airborne ~0.7 s (slow tentative steps) while
-    # microduck (0.125, 0.3) window scored them as zero — so stepping got no
-    # gradient and the deterministic policy collapsed to standing still.
-    # Reward what the robot can currently produce; tighten toward
-    # [0.125, 0.3] once a real trot exists.
+    # MicroDuck walking task's air-time target for alternating footsteps.
     cfg.rewards["air_time"].weight = 3.0
     cfg.rewards["air_time"].params["command_threshold"] = 0.01
-    cfg.rewards["air_time"].params["threshold_min"] = 0.1
-    cfg.rewards["air_time"].params["threshold_max"] = 0.5
+    cfg.rewards["air_time"].params["threshold_min"] = 0.125
+    cfg.rewards["air_time"].params["threshold_max"] = 0.3
 
     cfg.rewards["foot_clearance"].params["command_threshold"] = 0.01
     cfg.rewards["foot_clearance"].params["target_height"] = 0.02
@@ -276,9 +247,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         cfg.rewards[reward_name].params["asset_cfg"].site_names = FOOT_SITE_NAMES
     cfg.rewards.pop("soft_landing", None)
 
-    # Self-collision penalty (legs vs trunk); the legs cannot actually reach
-    # far enough to crash into each other, but a positive signal keeps them
-    # clear of the trunk box.
+    # Penalize contacts between the two legs and trunk.
     cfg.rewards["self_collisions"] = RewardTermCfg(
         func=mdp.self_collision_cost,
         weight=-1.0,
@@ -288,7 +257,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # NaN guards: the critic's sensor-derived obs terms read contact/raycast
     # data that can go non-finite under degenerate contact impulses (stiff
     # actuators + falls). Sanitize them and terminate envs whose physics
-    # state went NaN before it cascades into the buffers (step4e crash).
+    # state went NaN before it cascades into the buffers.
     for _term, _safe in (
         ("foot_contact_forces", rescuer_mdp.foot_contact_forces_safe),
         ("foot_height", rescuer_mdp.foot_height_safe),
@@ -368,10 +337,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     return cfg
 
 
-# PPO settings copied from mjlab_microduck's velocity task (same framework,
-# same 50 Hz joint-position action interface, obs normalization ON). Symmetry
-# mirror-loss (PpoWithSymmetryCfg) is a microduck extra — a later step can add
-# left/right mirror symmetry for the quadruped.
+# Preserve Rescuer's PPO baseline and checkpoint convention for the first run.
 RescuerRlCfg = RslRlOnPolicyRunnerCfg(
     actor=RslRlModelCfg(
         hidden_dims=(512, 256, 128),

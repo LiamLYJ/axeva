@@ -91,7 +91,7 @@ def main() -> None:
             freeze_command(env, cmd)
             obs = wrapped.get_observations()
             # Verify the command actually reached the observation.
-            cmd_seen = obs["actor"][0, 30:33].cpu()  # command term is LAST in the template obs layout
+            cmd_seen = obs["actor"][0, -3:].cpu()  # command term is LAST in the template obs layout
             assert torch.allclose(
                 cmd_seen, torch.tensor(cmd, dtype=torch.float32), atol=1e-3
             ), f"command freeze failed: obs says {cmd_seen}, wanted {cmd}"

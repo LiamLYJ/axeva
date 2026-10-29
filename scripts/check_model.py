@@ -1,46 +1,32 @@
-"""Step 2 verification: robot.xml must expose everything the mjlab velocity
-template references — IMU builtin sensors, per-foot sites, and the home
-keyframe. Plain MuJoCo, no mjlab needed.
-"""
+"""Compile the Rescuer walking MJCF and verify the training interface."""
 
 from pathlib import Path
 
 import mujoco
 
-_ROOT = Path(__file__).resolve().parents[1]
-ROBOT = _ROOT / "src/mjlab_rescuer/robot/rescuer/robot.xml"
-SCENE = _ROOT / "src/mjlab_rescuer/robot/rescuer/scene.xml"
 
-EXPECTED_SENSORS = ("imu_ang_vel", "imu_lin_vel", "imu_lin_acc", "root_angmom")
-EXPECTED_SITES = ("imu",) + tuple(
-    f"{leg}_foot_site" for leg in ("front_left", "front_right", "rear_left", "rear_right")
+ROBOT_DIR = Path(__file__).resolve().parents[1] / "src/mjlab_rescuer/robot/rescuer"
+JOINT_NAMES = (
+    "left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee",
+    "left_ankle", "neck_pitch", "head_pitch", "head_yaw", "head_roll",
+    "right_hip_yaw", "right_hip_roll", "right_hip_pitch", "right_knee",
+    "right_ankle",
 )
 
 
 def main() -> None:
-    robot = mujoco.MjModel.from_xml_path(str(ROBOT))
-    scene = mujoco.MjModel.from_xml_path(str(SCENE))  # must compile with the include
-
-    print(f"joints: {robot.njnt} (1 free + 8 actuated)")
-    print(f"actuators: {robot.nu}")
-    print("joint order:", [robot.joint(i).name for i in range(1, robot.njnt)])
-
-    for name in EXPECTED_SENSORS:
-        robot.sensor(name)
-    for name in EXPECTED_SITES:
+    robot = mujoco.MjModel.from_xml_path(str(ROBOT_DIR / "robot.xml"))
+    mujoco.MjModel.from_xml_path(str(ROBOT_DIR / "scene.xml"))
+    actual = tuple(robot.joint(i).name for i in range(1, robot.njnt))
+    assert actual == JOINT_NAMES, (actual, JOINT_NAMES)
+    assert robot.nu == len(JOINT_NAMES) == 14
+    for name in ("imu", "left_foot", "right_foot"):
         robot.site(name)
-    # Keyframe lives in scene.xml on purpose: mjlab synthesizes its own
-    # "init_state" keyframe from EntityCfg.init_state, and a keyframe in
-    # robot.xml would shadow it (first keyframe wins in the scene merge).
-    scene.key("home")
-
-    print("sensors:", EXPECTED_SENSORS)
-    print("sites:", EXPECTED_SITES)
-    print(f"keyframe home: OK (scene qpos0 z = {scene.qpos0[2]:.3f})")
-
-    assert robot.njnt == 9 and robot.nu == 8
-    assert scene.qpos0[2] == 0.095  # keyframe defines qpos0
-    print("OK")
+    for name in ("left_foot_collision", "right_foot_collision"):
+        robot.geom(name)
+    for name in ("imu_ang_vel", "imu_lin_vel", "imu_accel"):
+        robot.sensor(name)
+    print("Rescuer MJCF OK: 14 joints, 14 motors, 2 feet, IMU")
 
 
 if __name__ == "__main__":

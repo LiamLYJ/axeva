@@ -1,40 +1,8 @@
-<mujoco model="rescuer_first_scene">
+<mujoco model="rescuer_scene">
+  <!-- Standalone geometry preview. The voltage controller lives in mjlab/BAM. -->
   <include file="robot.xml"/>
-
-  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
-
-  <statistic center="0 0 0.05" extent="0.4"/>
-
   <worldbody>
-    <light pos="0 0 2" dir="0 0 -1"/>
-
-    <geom
-      name="floor"
-      type="plane"
-      size="1 1 0.1"
-      rgba="0.8 0.8 0.8 1"
-    />
+    <light pos="0 0 3" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05"/>
   </worldbody>
-
-  <keyframe>
-    <key name="home"
-      qpos="0 0 0.098 1 0 0 0
-            -0.3 0.3 -0.3 0.3
-            0.3 -0.3 0.3 -0.3"
-      ctrl="-0.3 0.3 -0.3 0.3
-            0.3 -0.3 0.3 -0.3"/>
-  </keyframe>
-
-  <!-- Standalone-viewing actuators (the mjlab training path injects its own
-       DcMotorActuatorCfg and never loads this file). -->
-  <actuator>
-    <position name="front_left_hip_motor" joint="front_left_hip" kp="10" kv="0.2" ctrlrange="-0.6 0.6" forcerange="-0.363 0.363"/>
-    <position name="front_left_knee_motor" joint="front_left_knee" kp="10" kv="0.2" ctrlrange="-0.1 1.0" forcerange="-0.363 0.363"/>
-    <position name="front_right_hip_motor" joint="front_right_hip" kp="10" kv="0.2" ctrlrange="-0.6 0.6" forcerange="-0.363 0.363"/>
-    <position name="front_right_knee_motor" joint="front_right_knee" kp="10" kv="0.2" ctrlrange="-0.1 1.0" forcerange="-0.363 0.363"/>
-    <position name="rear_left_hip_motor" joint="rear_left_hip" kp="10" kv="0.2" ctrlrange="-0.6 0.6" forcerange="-0.363 0.363"/>
-    <position name="rear_left_knee_motor" joint="rear_left_knee" kp="10" kv="0.2" ctrlrange="-0.6 0.1" forcerange="-0.363 0.363"/>
-    <position name="rear_right_hip_motor" joint="rear_right_hip" kp="10" kv="0.2" ctrlrange="-0.6 0.6" forcerange="-0.363 0.363"/>
-    <position name="rear_right_knee_motor" joint="rear_right_knee" kp="10" kv="0.2" ctrlrange="-0.6 0.1" forcerange="-0.363 0.363"/>
-  </actuator>
 </mujoco>

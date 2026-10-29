@@ -10,6 +10,15 @@ adapted from mjlab_microduck.
 import torch
 
 from mjlab.envs import ManagerBasedRlEnv
+from mjlab.managers.event_manager import requires_model_fields
+
+
+@requires_model_fields("dof_frictionloss", "dof_damping")
+def expand_bam_friction_fields(
+    env: ManagerBasedRlEnv, env_ids: torch.Tensor
+) -> None:
+    """Request per-world joint friction fields for the BAM actuator."""
+    del env, env_ids
 
 
 def standing_envs_curriculum(
