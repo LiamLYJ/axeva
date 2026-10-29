@@ -14,6 +14,10 @@ dependencies = [
     "warp-lang==1.12.0",
     "torch==2.9.1",
     "scipy>=1.16",
+    # wandb 0.30.0 breaks rsl_rl 5.0.1's WandbSummaryWriter
+    # (wandb.Settings(start_method=...) rejected by its pydantic model);
+    # 0.24.0 is the version mjlab_microduck's lock pins and it works.
+    "wandb==0.24.0",
 ]
 
 # mjlab imports every package registered under this group at startup

@@ -158,3 +158,59 @@ def yaw_tracking_l2(
     command = env.command_manager.get_command(command_name)
     omega = env.scene["robot"].data.root_link_ang_vel_b[:, 2]
     return torch.square(omega - command[:, 2])
+
+
+# ---------------------------------------------------------------------------
+# Turn-in-place command bucket (ported from mjlab_microduck, 2026-07 audit):
+# independent uniform sampling produces "lin~0, |ang| large" in only ~2% of
+# experience, so spin commands are effectively untrained. This reserves a
+# fraction of envs for pure turning each resample.
+# ---------------------------------------------------------------------------
+from dataclasses import dataclass as _dataclass  # noqa: E402
+
+from mjlab.tasks.velocity.mdp.velocity_command import (  # noqa: E402
+    UniformVelocityCommand,
+    UniformVelocityCommandCfg,
+)
+
+
+@_dataclass(kw_only=True)
+class VelocityCommandCommandOnlyCfg(UniformVelocityCommandCfg):
+    """UniformVelocityCommandCfg + the turn-in-place fraction.
+
+    rel_turn_in_place_envs: fraction of envs that get lin=0 and
+    |ang| in [0.4*max, max] on each resample. 0 = disabled.
+    """
+
+    rel_turn_in_place_envs: float = 0.0
+
+    def build(self, env: ManagerBasedRlEnv) -> "VelocityCommandCommandOnly":
+        return VelocityCommandCommandOnly(self, env)
+
+
+class VelocityCommandCommandOnly(UniformVelocityCommand):
+    """UniformVelocityCommand that also forces a turn-in-place bucket."""
+
+    def _resample_command(self, env_ids: torch.Tensor) -> None:
+        super()._resample_command(env_ids)
+        p = getattr(self.cfg, "rel_turn_in_place_envs", 0.0)
+        if p <= 0.0:
+            return
+        r = torch.empty(len(env_ids), device=self.device)
+        turn_ids = env_ids[r.uniform_(0.0, 1.0) < p]
+        if len(turn_ids) == 0:
+            return
+        self.vel_command_b[turn_ids, 0] = 0.0
+        self.vel_command_b[turn_ids, 1] = 0.0
+        lo, hi = self.cfg.ranges.ang_vel_z
+        maxr = max(abs(lo), abs(hi))
+        rr = torch.empty(len(turn_ids), device=self.device)
+        sign = torch.where(rr.uniform_(0.0, 1.0) < 0.5, -1.0, 1.0)
+        mag = torch.empty(len(turn_ids), device=self.device).uniform_(
+            0.4 * maxr, maxr
+        )
+        self.vel_command_b[turn_ids, 2] = sign * mag
+        # These envs must actually turn — un-mark them as standing (which
+        # would zero the command) and refresh the world-frame reference copy.
+        self.is_standing_env[turn_ids] = False
+        self.vel_command_w[turn_ids] = self.vel_command_b[turn_ids]

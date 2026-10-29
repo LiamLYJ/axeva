@@ -48,6 +48,7 @@ def freeze_command(env, cmd: tuple[float, float, float]) -> None:
     term.cfg.ranges.ang_vel_z = (cmd[2], cmd[2])
     term.cfg.rel_standing_envs = 0.0
     term.cfg.rel_forward_envs = 0.0
+    term.cfg.rel_turn_in_place_envs = 0.0
     # env.reset() runs command_manager.compute(dt=0), which only resamples
     # when time_left <= 0. Zero the timer so the reset resamples with the
     # collapsed point ranges above.

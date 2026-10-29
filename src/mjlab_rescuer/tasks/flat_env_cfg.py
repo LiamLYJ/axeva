@@ -45,6 +45,12 @@ from mjlab_rescuer.tasks import mdp as rescuer_mdp
 # Curriculum stages are expressed in env steps: iteration * NUM_STEPS_PER_ENV.
 NUM_STEPS_PER_ENV = 24
 
+# Fraction of envs forced to turn in place (lin=0, |ang| in [0.4*max, max])
+# each resample — independent uniform sampling leaves pure turning ~2% of the
+# experience and spin commands stay untrained (step5 eval overshot turn
+# commands 3x; same finding as microduck's 2026-07 audit).
+TURN_IN_PLACE_FRACTION = 0.15
+
 FOOT_GEOM_NAMES = (
     "front_left_foot",
     "front_right_foot",
@@ -176,6 +182,12 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # command.debug_vis = False
     command.viz.z_offset = 0.5
 
+    # Swap in the turn-in-place-capable subclass, then enable the bucket.
+    cfg.commands["twist"] = rescuer_mdp.VelocityCommandCommandOnlyCfg(
+        **vars(command)
+    )
+    cfg.commands["twist"].rel_turn_in_place_envs = TURN_IN_PLACE_FRACTION
+
     # --- Events.
     # Reset pose: near-ground (0..2 cm above default). The air-drop reset
     # (microduck +12..13 cm) is for BAM-actuated robots whose voltage-limited
@@ -204,10 +216,14 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
     # --- Rewards. Weights/std tuned to the 8-DOF quadruped scale, starting
     # from microduck's recipe and go1's quadruped pose stds.
+    # Tracking stds tightened after the step4j eval: with sqrt(0.1)/sqrt(0.5)
+    # the policy stopped at 67-80% of the commanded speed and overshot turn
+    # commands 2.5x (err 0.75 rad/s still scored 0.32). Tighter Gaussians
+    # raise the precision bar for the step5 long run.
     cfg.rewards["track_linear_velocity"].weight = 2.0
-    cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.1)
+    cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.05)
     cfg.rewards["track_angular_velocity"].weight = 2.0
-    cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.5)
+    cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.25)
     # L2 yaw cost with a live gradient at large errors — the Gaussian alone
     # let step4i converge to a constant ~3.7 rad/s spin (cost ~1.4/step at
     # that error, decisive against the air_time gain; negligible when
@@ -344,6 +360,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         # Effectively infinite episode for interactive play (mirrors mjlab's
         # go1 play cfg).
         cfg.episode_length_s = int(1e9)
+        cfg.commands["twist"].rel_turn_in_place_envs = 0.0
         cfg.observations["actor"].enable_corruption = False
         cfg.events.pop("push_robot", None)
         cfg.curriculum = {}
