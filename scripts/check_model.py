@@ -24,9 +24,16 @@ def main() -> None:
         robot.site(name)
     for name in ("left_foot_collision", "right_foot_collision"):
         robot.geom(name)
+    backpack = robot.body("backpack")
+    assert abs(float(backpack.mass[0]) - 0.16) < 1e-9
+    for name in ("battery_backplate_preview", "backpack_box_visual",
+                 "backpack_board_envelope"):
+        geom = robot.geom(name)
+        assert geom.contype[0] == geom.conaffinity[0] == 0
+        assert geom.group[0] == 2
     for name in ("imu_ang_vel", "imu_lin_vel", "imu_accel"):
         robot.sensor(name)
-    print("Rescuer MJCF OK: 14 joints, 14 motors, 2 feet, IMU")
+    print("Rescuer MJCF OK: 14 joints, 14 motors, 2 feet, IMU, 160 g backpack")
 
 
 if __name__ == "__main__":

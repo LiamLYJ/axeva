@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "author": "Rescuer project",
+  "description": {
+    "": "Create the 140 x 120 mm board backpack in the existing Rescuer assembly."
+  },
+  "supportedOS": "mac|windows",
+  "editEnabled": true
+}

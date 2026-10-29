@@ -1,0 +1,23 @@
+{
+  "units": "mm",
+  "board_width": 120.0,
+  "board_height": 140.0,
+  "board_thickness_reference_only": 1.6,
+  "clearance_per_side": 2.0,
+  "wall": 3.0,
+  "base": 2.0,
+  "depth": 30.0,
+  "board_support_height": 6.0,
+  "board_support_radius": 3.5,
+  "total_assembled_mass_g": 160.0,
+  "assumed_box_mass_g": 80.0,
+  "assumed_board_mass_g": 80.0,
+  "print_material": "PLA",
+  "mount_clearance_diameter": 2.2,
+  "part05_mount_face_y": -4.5,
+  "part05_box_center_z": -35.0,
+  "part05_hole_x": [-23.552, 23.552],
+  "part05_hole_z": [-10.95, 22.45],
+  "mount_screw": "M2x6",
+  "note": "Open rear tray. Total assembled mass is user supplied; the box/board split and board thickness are provisional for inertia estimation. Hole centers are extracted from part_05.stl. Part 05 is translated behind printed battery cage part 04; its orientation remains provisional."
+}
