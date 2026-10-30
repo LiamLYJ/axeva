@@ -25,41 +25,28 @@ locations must be checked against the assembled robot before manufacturing.
   those individual printed meshes. It is also saved in the Fusion cloud project
   `Rescuer_Backpack`. Part 01 is printed twice and placed at the left/right
   ankle bearings as a provisional bearing button; its 10 mm shaft matches the
-  bearing bore. Part 05 is the battery-box backplate: its rear extent is placed
-  0.2 mm behind that of printed battery cage part 04. The backpack
-  box is mounted behind part 05. The six original MJCF
+  bearing bore. In the corrected assembly, part 05 is nearer the body and part
+  04 is farther back, with part 04's larger-hole face exposed toward the rear.
+  The original MJCF
   torso meshes are included as a hidden comparison group.
 - `src/mjlab_rescuer/robot/rescuer/robot.xml` includes printed part 05 as
   `battery_backplate_preview` in the default-visible visual group 2. Its mesh
   is copied into the robot assets in meters. Its provisional pose matches the
   Fusion manifest.
-- The same XML now attaches the backpack box and a board-size reference to the
-  trunk. The user supplied a combined box-plus-board mass of 160 g. The
-  provisional inertia uses 80 g for the printed box and 80 g for the board;
-  both visual geoms have no collision. The box mesh is exported from Fusion and
-  copied into the robot assets in meters.
+- The same XML includes an open PCB plate and board-size reference on the
+  trunk. The 160 g combined mass and 80/80 g inertia split remain provisional
+  until the printed mount and actual board are weighed.
 - The six copied MicroDuck meshes retain their upstream CC BY-NC-SA 4.0 terms;
   see the repository's `THIRD_PARTY_NOTICES.md`.
 
 ## Backpack design
 
-The replacement development board's stated outline is **140 × 120 mm**. The
-first Fusion model is a rear-open PLA box for a vertical 140 mm by horizontal
-120 mm board. The outer box is 130 × 150 × 30 mm, with a 124 × 144 mm cavity,
-3 mm walls, 2 mm mounting base, and four 6 mm-high board support pads. A 1.6 mm
-board thickness is used only for the visible reference envelope. The box has
-four 2.2 mm clearance holes on the 47.104 × 33.40 mm hole pitch measured from
-printed part 05. They are intended for the user's M2 × 6 mm screws. The
-printable file is `fusion/backpack/Rescuer_Backpack_Box.stl`; Fusion's editable
-sketches and extrusions are in `fusion/Rescuer_Printed_Assembly.f3d`. The
-layout assumptions are in `fusion/backpack/layout.json`.
-
-The board mounting holes, thickness, connector locations, and cable exits are
-not yet known. The current box is a fit prototype, with no lid or final board
-retainer. The part-05 orientation came from approximate mesh matching; its
-rearward translation is based on the printed part-04 rear face. The M2 screw
-engagement and clearance to the moving legs/head need physical fit
-checks before printing for use on a moving robot. The 160 g total mass is set
-in MJCF, but its center of mass and inertia remain estimates until the box and
-board are weighed separately. Mesh registration errors in the manifest are
-surface-matching scores, not tolerances.
+The board reference follows `AX650N_DEMO_V1_1.brd`: 100 × 136 mm with four
+mounting holes. The open 78 × 76 × 3 mm PLA plate has four M3 clearance holes
+aligned to part 04's exposed larger bores. `BuildBackpack.py` checks that the
+bores face rearward before exporting. The printed assembly still needs a
+physical check of screw engagement, the occupied 2 mm holes, and connector
+clearance.
+The 160 g total mass remains a simulation estimate until the eventual mount
+and board are weighed. Mesh registration scores are not manufacturing
+tolerances.

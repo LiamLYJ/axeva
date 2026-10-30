@@ -1,9 +1,9 @@
-"""Add an editable backpack tray to the Rescuer Fusion assembly.
+"""Build an open PCB mount on part 04's rear-facing larger bores.
 
-The tray is positioned from the four holes measured in printed part 05. Its
-local +Z points away from the robot; the front face is flush with the printed
-backplate mounting ears. The assembled placement remains provisional because
-part-05 orientation was estimated from the old MJCF mesh.
+The PCB mounting pattern comes from the AX650N DEMO Allegro board. The robot
+mounting pattern comes from the separate four-hole group on part 04 local -Y.
+The occupied 2 mm holes that join parts 04 and 05 are not reused. The pose
+guard prevents exporting a mount if the printed part is flipped in Fusion.
 """
 
 from __future__ import annotations
@@ -20,9 +20,12 @@ REPO = Path(__file__).resolve().parents[3]
 LAYOUT = REPO / "cad/fusion/backpack/layout.json"
 MANIFEST = REPO / "cad/fusion/assembly_manifest.json"
 OUTPUT = REPO / "cad/fusion/backpack/Rescuer_Backpack_Box.stl"
+SIM_OUTPUT = REPO / "src/mjlab_rescuer/robot/rescuer/assets/backpack_box.stl"
 ARCHIVE = REPO / "cad/fusion/Rescuer_Printed_Assembly.f3d"
-BOX_NAME = "Backpack box - 120x140 board - M2x6"
-BOARD_NAME = "Board envelope - 120x140x1.6 reference"
+OLD_BOX_NAME = "Backpack box - 120x140 board - M2x6"
+INTERIM_MOUNT_NAME = "Open PCB mount - AX650N DEMO - M2x6"
+MOUNT_NAME = "Open PCB mount - AX650N DEMO - M3x6"
+BOARD_NAME = "AX650N DEMO PCB envelope - 100x136x1.6 reference"
 
 
 def mm(value: float) -> float:
@@ -39,19 +42,55 @@ def matrix_product(a: list[list[float]], b: list[list[float]]) -> list[list[floa
             for i in range(4)]
 
 
-def box_pose(manifest: dict, layout: dict) -> list[list[float]]:
-    part = next(item for item in manifest["instances"] if item["part_id"] == 5)
-    if part["body"] != "trunk_base":
-        raise ValueError("Part 05 must be attached to trunk_base")
-    # Local X = -part X, Y = -part Z, Z = -part Y. This is a proper rotation,
-    # and positive tray depth extends behind the battery-box backplate.
+def mount_pose(part_transform: list[list[float]],
+               layout: dict) -> list[list[float]]:
+    x, y, z = layout["mount_origin_part04_xyz"]
+    if abs(y - layout["part04_mount_face_y"]) > 1e-6:
+        raise ValueError("Mount plate must start at part 04's rear bosses")
+    # Local X = -part 04 X, Y = -part 04 Z, Z = -part 04 Y.
     relative = [
-        [-1, 0, 0, 0],
-        [0, 0, -1, layout["part05_mount_face_y"]],
-        [0, -1, 0, layout["part05_box_center_z"]],
+        [-1, 0, 0, x],
+        [0, 0, -1, y],
+        [0, -1, 0, z],
         [0, 0, 0, 1],
     ]
-    return matrix_product(part["transform"], relative)
+    pose = matrix_product(part_transform, relative)
+    if pose[0][2] > -0.5:
+        raise ValueError(
+            "Part 04 large bores face the body; this PCB mount cannot attach "
+            "behind it. Redesign the rear interface before exporting."
+        )
+    return pose
+
+
+def live_part04_transform(root: adsk.fusion.Component,
+                          expected: list[list[float]]) -> list[list[float]]:
+    """Read the saved printed part in the root assembly context, in mm."""
+    assembled = next((occ for occ in root.occurrences
+                      if occ.component.name == "Printed parts - approximate assembly"),
+                     None)
+    if assembled is None:
+        raise RuntimeError("Printed-parts assembly is missing")
+    matches = [occ for occ in assembled.component.occurrences
+               if occ.component.name.startswith("part_04_")]
+    if len(matches) != 1:
+        raise RuntimeError(f"Expected one printed part 04, found {len(matches)}")
+    proxy = matches[0].createForAssemblyContext(assembled)
+    if proxy is None:
+        raise RuntimeError("Could not resolve part 04 in the root assembly")
+    live = [[proxy.transform2.getCell(row, col) for col in range(4)]
+            for row in range(4)]
+    for row in range(3):
+        live[row][3] *= 10.0  # Fusion cm -> manifest mm.
+    error = max(abs(live[row][col] - expected[row][col])
+                for row in range(3) for col in range(4))
+    if error > 1e-4:
+        raise RuntimeError(
+            "Fusion part 04 differs from assembly_manifest.json; run "
+            "ImportRescuer on the saved cloud assembly before BuildBackpack "
+            f"(largest transform difference: {error:.4g})."
+        )
+    return live
 
 
 def fusion_matrix(pose: list[list[float]]) -> adsk.core.Matrix3D:
@@ -77,71 +116,84 @@ def extrude(component: adsk.fusion.Component, profile,
     return result
 
 
-def create_box(component: adsk.fusion.Component, layout: dict) -> adsk.fusion.BRepBody:
-    board_w = layout["board_width"]
-    board_h = layout["board_height"]
-    inner_w = board_w + 2 * layout["clearance_per_side"]
-    inner_h = board_h + 2 * layout["clearance_per_side"]
-    outer_w = inner_w + 2 * layout["wall"]
-    outer_h = inner_h + 2 * layout["wall"]
+def board_hole_xy(layout: dict, hole: dict) -> tuple[float, float]:
+    return tuple(hole["pcb_xy"][axis] - layout["board_center_pcb_xy"][axis]
+                 + layout["board_offset_xy"][axis] for axis in (0, 1))
 
+
+def offset_plane(component: adsk.fusion.Component, height: float):
+    planes = component.constructionPlanes
+    plane_input = planes.createInput()
+    plane_input.setByOffset(component.xYConstructionPlane,
+                            adsk.core.ValueInput.createByReal(mm(height)))
+    return planes.add(plane_input)
+
+
+def create_mount_plate(component: adsk.fusion.Component,
+                       layout: dict) -> adsk.fusion.BRepBody:
     base_sketch = component.sketches.add(component.xYConstructionPlane)
-    base_sketch.name = "Outer tray footprint"
-    rectangle(base_sketch, outer_w, outer_h)
-    extrude(component, base_sketch.profiles.item(0), layout["base"],
+    base_sketch.name = "Open mounting plate; board edges stay unobstructed"
+    rectangle(base_sketch, layout["mount_plate_width"],
+              layout["mount_plate_height"])
+    extrude(component, base_sketch.profiles.item(0),
+            layout["mount_plate_thickness"],
             adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
 
-    wall_sketch = component.sketches.add(component.xYConstructionPlane)
-    wall_sketch.name = "Three millimeter walls"
-    rectangle(wall_sketch, outer_w, outer_h)
-    rectangle(wall_sketch, inner_w, inner_h)
-    wall_profile = next((wall_sketch.profiles.item(i)
-                         for i in range(wall_sketch.profiles.count)
-                         if wall_sketch.profiles.item(i).profileLoops.count == 2), None)
-    if wall_profile is None:
-        raise RuntimeError("Could not identify the wall ring profile")
-    extrude(component, wall_profile, layout["depth"],
-            adsk.fusion.FeatureOperations.JoinFeatureOperation)
-
     supports = component.sketches.add(component.xYConstructionPlane)
-    supports.name = "Four board support pads"
-    for x in (-board_w / 2 + 6, board_w / 2 - 6):
-        for y in (-board_h / 2 + 6, board_h / 2 - 6):
-            supports.sketchCurves.sketchCircles.addByCenterRadius(
-                point(x, y), mm(layout["board_support_radius"]))
+    supports.name = "Four posts at PCB NPTH mounting holes"
+    for hole in layout["board_mount_holes"]:
+        x, y = board_hole_xy(layout, hole)
+        supports.sketchCurves.sketchCircles.addByCenterRadius(
+            point(x, y), mm(hole["post_radius"]))
     pad_profiles = adsk.core.ObjectCollection.create()
     for i in range(supports.profiles.count):
         pad_profiles.add(supports.profiles.item(i))
     extrude(component, pad_profiles, layout["board_support_height"],
             adsk.fusion.FeatureOperations.JoinFeatureOperation)
 
+    pilots = component.sketches.add(
+        offset_plane(component, layout["mount_plate_thickness"]))
+    pilots.name = "PLA pilot bores for two M1.6 and two M3 board screws"
+    for hole in layout["board_mount_holes"]:
+        x, y = board_hole_xy(layout, hole)
+        pilots.sketchCurves.sketchCircles.addByCenterRadius(
+            point(x, y), mm(hole["pilot_diameter"] / 2))
+    pilot_profiles = adsk.core.ObjectCollection.create()
+    for i in range(pilots.profiles.count):
+        pilot_profiles.add(pilots.profiles.item(i))
+    extrude(component, pilot_profiles,
+            layout["board_support_height"] - layout["mount_plate_thickness"],
+            adsk.fusion.FeatureOperations.CutFeatureOperation)
+
     holes = component.sketches.add(component.xYConstructionPlane)
-    holes.name = "M2 clearance holes on part 05 pitch"
-    for part_x in layout["part05_hole_x"]:
-        for part_z in layout["part05_hole_z"]:
-            holes.sketchCurves.sketchCircles.addByCenterRadius(
-                point(-part_x, -part_z + layout["part05_box_center_z"]),
-                mm(layout["mount_clearance_diameter"] / 2))
+    holes.name = "M3 clearance bores at the unoccupied part 04 rear bosses"
+    mount_origin_z = layout["mount_origin_part04_xyz"][2]
+    for part_x, part_z in layout["part04_mount_holes_xz"]:
+        holes.sketchCurves.sketchCircles.addByCenterRadius(
+            point(-part_x, mount_origin_z - part_z),
+            mm(layout["mount_clearance_diameter"] / 2))
     hole_profiles = adsk.core.ObjectCollection.create()
     for i in range(holes.profiles.count):
         hole_profiles.add(holes.profiles.item(i))
-    extrude(component, hole_profiles, layout["base"],
+    extrude(component, hole_profiles, layout["mount_plate_thickness"],
             adsk.fusion.FeatureOperations.CutFeatureOperation)
 
     if component.bRepBodies.count != 1:
-        raise RuntimeError(f"Expected one printable tray body, got {component.bRepBodies.count}")
+        raise RuntimeError(f"Expected one printable mount, got {component.bRepBodies.count}")
     body = component.bRepBodies.item(0)
-    body.name = "Backpack box - print this body"
+    body.name = "Open PCB mounting plate - print this body"
     return body
 
 
 def create_board_reference(component: adsk.fusion.Component, layout: dict) -> None:
     offset = adsk.core.Matrix3D.create()
     offset.setCell(2, 3, mm(layout["board_support_height"]))
+    offset.setCell(0, 3, mm(layout["board_offset_xy"][0]))
+    offset.setCell(1, 3, mm(layout["board_offset_xy"][1]))
     occurrence = component.occurrences.addNewComponent(offset)
     occurrence.component.name = BOARD_NAME
     sketch = occurrence.component.sketches.add(occurrence.component.xYConstructionPlane)
-    sketch.name = "Nominal board outline; holes and connectors unknown"
+    sketch.name = "PCB outline from AX650N DEMO board; connectors not modeled"
     rectangle(sketch, layout["board_width"], layout["board_height"])
     extrude(occurrence.component, sketch.profiles.item(0),
             layout["board_thickness_reference_only"],
@@ -164,43 +216,42 @@ def run(context) -> None:
             raise RuntimeError("Active document is not the printed-parts assembly")
         layout = json.loads(LAYOUT.read_text())
         manifest = json.loads(MANIFEST.read_text())
-        pose = box_pose(manifest, layout)
-        box_occ = next((occ for occ in root.occurrences
-                        if occ.component.name == BOX_NAME), None)
-        updated = False
-        if box_occ is None:
-            box_occ = root.occurrences.addNewComponent(fusion_matrix(pose))
-            if not box_occ:
-                raise RuntimeError("Could not create backpack component")
-            box_occ.component.name = BOX_NAME
-            body = create_box(box_occ.component, layout)
-            create_board_reference(box_occ.component, layout)
-            updated = True
-        else:
-            body = box_occ.component.bRepBodies.item(0)
-            if not body:
-                raise RuntimeError("Existing backpack component is incomplete")
-            box_occ.transform2 = fusion_matrix(pose)
-            updated = True
+        part = next(item for item in manifest["instances"]
+                    if item["part_id"] == layout["battery_part_id"])
+        if part["body"] != "trunk_base":
+            raise ValueError("Printed battery part must be attached to trunk_base")
+        pose = mount_pose(live_part04_transform(root, part["transform"]), layout)
+        for old in list(root.occurrences):
+            if old.component.name in (OLD_BOX_NAME, INTERIM_MOUNT_NAME,
+                                      MOUNT_NAME):
+                if not old.deleteMe():
+                    raise RuntimeError("Could not replace the previous backpack geometry")
+        mount_occ = root.occurrences.addNewComponent(fusion_matrix(pose))
+        if not mount_occ:
+            raise RuntimeError("Could not create PCB mounting component")
+        mount_occ.component.name = MOUNT_NAME
+        body = create_mount_plate(mount_occ.component, layout)
+        create_board_reference(mount_occ.component, layout)
 
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         manager = design.exportManager
-        options = manager.createSTLExportOptions(body, str(OUTPUT))
-        options.sendToPrintUtility = False
-        options.isBinaryFormat = True
-        options.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
-        if not manager.execute(options):
-            raise RuntimeError(f"Could not export {OUTPUT}")
-        if updated and not doc.save("Move backpack behind battery backplate"):
+        for output in (OUTPUT, SIM_OUTPUT):
+            options = manager.createSTLExportOptions(body, str(output))
+            options.sendToPrintUtility = False
+            options.isBinaryFormat = True
+            options.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+            if not manager.execute(options):
+                raise RuntimeError(f"Could not export {output}")
+        if not doc.save("Replace tray with AX650N DEMO PCB mounting plate"):
             raise RuntimeError("Could not save the Fusion cloud design")
         archive = manager.createFusionArchiveExportOptions(str(ARCHIVE))
         if not manager.execute(archive):
             raise RuntimeError(f"Could not export {ARCHIVE}")
         app.activeViewport.fit()
         ui.messageBox(
-            "Backpack box aligned in Rescuer_Printed_Assembly.\n"
-            "Fusion cloud design and local F3D saved; box STL exported.\n"
-            "Board envelope is a reference; mounting pose requires a real fit check."
+            "Open PCB mount aligned to part 04's separate large rear bores.\n"
+            "Fusion cloud design and local F3D saved; print and MJCF STLs exported.\n"
+            "PCB pilots and screw engagement still need a print-fit check."
         )
     except Exception:
         if ui:

@@ -178,27 +178,26 @@ def main() -> None:
     reference = []
     torso_reference = {"trunk_base", "power_support", "np_f970",
                        "left_shell", "right_shell", "banana_pcb_locker"}
+    printed_battery_visuals = {
+        "battery_support_print": (4, "power_support"),
+        "battery_backplate": (5, "battery_backplate"),
+    }
     for body, name, assembly_pose in visual_geoms():
-        if name == "power_support" and body == "trunk_base":
-            # Registration puts the backplate inside the printed battery cage.
-            # Align its rear extent just behind part 04's rear extent. Robot
-            # -X is rearward; the 0.2 mm offset is a placement datum, not a
-            # verified clearance between these interlocking printed parts.
-            error, source_pose = fits[5]
-            cage_pose = assembly_pose @ fits[4][1]
-            backplate_pose = assembly_pose @ source_pose
-            cage = meshes[4].copy()
-            cage.apply_transform(cage_pose)
-            backplate = meshes[5].copy()
-            backplate.apply_transform(backplate_pose)
-            rear_shift_mm = cage.bounds[0, 0] - backplate.bounds[0, 0] - 0.2
-            backplate_pose[0, 3] += rear_shift_mm
+        if body == "trunk_base" and name in printed_battery_visuals:
+            # These visual geoms use the actual printed meshes. Preserve their
+            # verified assembly poses instead of registering the older proxy.
+            number, mesh_match = printed_battery_visuals[name]
             instances.append({
-                "part_id": 5, "mesh_match": "battery_backplate",
+                "part_id": number, "mesh_match": mesh_match,
                 "body": body, "fit_mm": None,
-                "initial_fit_mm": round(error, 3),
-                "rear_shift_mm": round(rear_shift_mm, 3),
-                "transform": backplate_pose.tolist(),
+                "initial_fit_mm": round(fits[number][0], 3),
+                "placement_basis": (
+                    "Nearer the body than part 04; occupied 2 mm holes are not reused"
+                    if number == 5 else
+                    "Large-bore face points toward the physical rear, matching "
+                    "the assembled printed part in the user's photo"
+                ),
+                "transform": assembly_pose.tolist(),
             })
         if name == "seeed_bearing__configuration_default" and body in {
                 "ankle_left", "ankle_right"}:
@@ -255,7 +254,9 @@ def main() -> None:
         "source_xml": str(ROBOT_XML.relative_to(ROOT)),
         "units": "mm",
         "print_counts": dict(sorted(print_counts.items())),
-        "note": "Rigid visual alignment only; verify print fit and joint interfaces.",
+        "note": ("Parts 04 and 05 follow their printed-mesh MJCF visual poses. "
+                 "Part 05 is nearer the body; part 04's large-bore face points "
+                 "rearward. Verify PCB mount and screw fit on the printed parts."),
         "instances": instances,
         "torso_reference": reference,
     }

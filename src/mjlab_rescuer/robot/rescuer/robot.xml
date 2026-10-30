@@ -73,19 +73,20 @@
       <geom type="mesh" class="visual" pos="0.004 -0 -0.0175" quat="0.707107 -0 -0 0.707107" mesh="trunk_base" material="trunk_base_material"/>
       <!-- Part xl330 -->
       <geom type="mesh" class="visual" pos="0.006 0.0175 0.0115" quat="0 -0.707107 0 -0.707107" mesh="xl330" material="xl330_material"/>
-      <!-- Part power_support -->
-      <geom type="mesh" class="visual" pos="0.004 -0 -0.0175215" quat="0.707107 -0 -0 0.707107" mesh="power_support" material="power_support_material"/>
+      <!-- Printed part 04: its 2.8 mm bore face points toward the physical
+           rear, matching the user's photo. The old proxy remains collision-only. -->
+      <geom name="battery_support_print_preview" type="mesh" class="visual" pos="-0.028952832 -0.000162155 0.002809357" quat="-0.005387929 0.712961103 0.701182466 0.000765261" mesh="battery_support_print" material="power_support_material"/>
       <geom type="mesh" class="self_collision_only" pos="0.004 -0 -0.0175215" quat="0.707107 -0 -0 0.707107" mesh="power_support" material="power_support_material"/>
-      <!-- Printed part 05: battery-box backplate, aligned behind the printed
-           battery cage. Verify its mounting holes on the physical assembly. -->
-      <geom name="battery_backplate_preview" type="mesh" class="visual" pos="-0.038835893 -0.00013917 -0.00179891" quat="0.00657363 0.70567187 0.70848489 -0.00575858" mesh="battery_backplate" material="power_support_material"/>
-      <!-- Backpack tray: four M2 holes follow printed part 05. The user-supplied
-           box + board mass is 160 g. COM/inertia use an estimated 80/80 g split
-           and a 1.6 mm board envelope until both pieces are measured. -->
-      <body name="backpack" pos="-0.043377410 0.000453194 0.033190712" quat="0.505046399 0.496902542 -0.503633624 -0.494337103">
-        <inertial pos="0 0.000007201 0.007943234" mass="0.16" fullinertia="0.000358114823 0.000276388809 0.000619501300 0 0 0.000000008"/>
+      <!-- Part 05 is nearer the body than part 04. The occupied 2 mm holes
+           are not reused by the PCB plate. -->
+      <geom name="battery_backplate_preview" type="mesh" class="visual" pos="-0.019431727 -0.000350770 0.006246359" quat="0.000765261 -0.701182466 0.712961103 0.005387929" mesh="battery_backplate" material="power_support_material"/>
+      <!-- Open PCB plate: its four M3 clearance holes align to part 04's
+           separate rear bores. The 160 g mass and 80/80 g inertia split
+           remain provisional until a physical print fit and weighing. -->
+      <body name="backpack" pos="-0.042995843 0.000131931 -0.004097694" quat="-0.495269755 -0.496351998 0.500329790 0.507949471">
+        <inertial pos="0.000007042 -0.000069007 0.005232119" mass="0.16" fullinertia="0.000163776283 0.000109313358 0.000268752424 -0.000000485740 0.000000004205 0.000000002486"/>
         <geom name="backpack_box_visual" type="mesh" class="visual" mesh="backpack_box" rgba="0.9 0.72 0.28 1"/>
-        <geom name="backpack_board_envelope" type="box" class="visual" pos="0 0 0.0068" size="0.06 0.07 0.0008" rgba="0.1 0.45 0.2 0.65"/>
+        <geom name="backpack_board_envelope" type="box" class="visual" pos="0 0 0.0088" size="0.05 0.068 0.0008" rgba="0.1 0.45 0.2 0.65"/>
       </body>
       <!-- Part np_f970 -->
       <geom type="mesh" class="visual" pos="-0.0359693 0 -0.00385049" quat="0.00617059 0.70708 -0.70708 -0.00617059" mesh="np_f970" material="np_f970_material"/>
@@ -346,6 +347,7 @@
     <mesh file="foot_left.stl"/>
     <mesh file="upper_leg_right.stl"/>
     <mesh file="power_support.stl"/>
+    <mesh file="battery_support_print.stl" scale="0.001 0.001 0.001"/>
     <mesh file="battery_backplate.stl"/>
     <mesh file="backpack_box.stl"/>
     <mesh file="np_f970.stl"/>

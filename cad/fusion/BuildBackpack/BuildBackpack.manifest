@@ -3,7 +3,7 @@
   "type": "script",
   "author": "Rescuer project",
   "description": {
-    "": "Create the 140 x 120 mm board backpack in the existing Rescuer assembly."
+    "": "Create the open AX650N DEMO PCB mount on printed part 04's rear bosses."
   },
   "supportedOS": "mac|windows",
   "editEnabled": true

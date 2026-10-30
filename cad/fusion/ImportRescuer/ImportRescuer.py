@@ -30,6 +30,15 @@ def fusion_transform(values: list[list[float]]) -> adsk.core.Matrix3D:
     return matrix
 
 
+def assert_transform(actual: adsk.core.Matrix3D,
+                     expected: adsk.core.Matrix3D,
+                     part_number: int) -> None:
+    for row in range(3):
+        for col in range(4):
+            if abs(actual.getCell(row, col) - expected.getCell(row, col)) > 1e-6:
+                raise RuntimeError(f"Fusion did not place part {part_number:02d} as requested")
+
+
 def group(root: adsk.fusion.Component, name: str) -> adsk.fusion.Occurrence:
     occurrence = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
     if not occurrence:
@@ -44,7 +53,7 @@ def named_occurrence(parent: adsk.fusion.Component, name: str):
 
 
 def add_mesh(parent: adsk.fusion.Component, name: str, path: Path,
-             transform: list[list[float]], units: int) -> None:
+             transform: list[list[float]], units: int) -> adsk.fusion.Occurrence:
     if not path.is_file():
         raise FileNotFoundError(path)
     occurrence = parent.occurrences.addNewComponent(fusion_transform(transform))
@@ -56,6 +65,7 @@ def add_mesh(parent: adsk.fusion.Component, name: str, path: Path,
     if not bodies or bodies.count == 0:
         raise RuntimeError(f"Cannot import {path}")
     bodies.item(0).name = name
+    return occurrence
 
 
 def run(context) -> None:
@@ -121,14 +131,40 @@ def run(context) -> None:
                              item["transform"],
                              adsk.fusion.MeshUnits.MillimeterMeshUnit)
                     updated = True
-                elif number == 5:
-                    # Nested occurrences need the root assembly proxy before
-                    # Fusion will accept a transform override.
+                elif number in (4, 5):
+                    # Root-context transform overrides can read back correctly
+                    # yet disappear when the cloud design is reopened. Replace
+                    # these mesh-only occurrences so their local transforms
+                    # carry the intended pose in the saved assembly.
+                    target_pose = fusion_transform(item["transform"])
                     proxy = existing.createForAssemblyContext(assembled)
                     if proxy is None:
-                        raise RuntimeError("Could not resolve part 05 in root assembly")
-                    proxy.transform2 = fusion_transform(item["transform"])
-                    updated = True
+                        raise RuntimeError(f"Could not resolve part {number:02d} in root assembly")
+                    try:
+                        assert_transform(existing.transform2, target_pose, number)
+                        assert_transform(proxy.transform2, target_pose, number)
+                    except RuntimeError:
+                        if (existing.component.meshBodies.count != 1
+                                or existing.component.bRepBodies.count != 0
+                                or existing.component.occurrences.count != 0):
+                            raise RuntimeError(
+                                f"Part {number:02d} contains edits; refusing to replace it")
+                        replacement = add_mesh(
+                            target.component, name + "_replacement",
+                            PRINT_PARTS / f"part_{number:02d}.stl",
+                            item["transform"],
+                            adsk.fusion.MeshUnits.MillimeterMeshUnit,
+                        )
+                        assert_transform(replacement.transform2, target_pose, number)
+                        new_proxy = replacement.createForAssemblyContext(assembled)
+                        if new_proxy is None:
+                            raise RuntimeError(f"Could not resolve replacement part {number:02d}")
+                        assert_transform(new_proxy.transform2, target_pose, number)
+                        if not existing.deleteMe():
+                            raise RuntimeError(f"Could not remove old part {number:02d}")
+                        replacement.component.name = name
+                        replacement.component.meshBodies.item(0).name = name
+                        updated = True
 
         projects = app.data.dataProjects
         matches = [projects.item(i) for i in range(projects.count)
@@ -140,7 +176,7 @@ def run(context) -> None:
                 "Assembly reference from the user's printed parts", ""):
             raise RuntimeError("Could not save Fusion assembly to Rescuer_Backpack")
         if doc.isSaved and updated and complete and not doc.save(
-                "Align battery backplate behind printed battery cage"):
+                "Align printed parts 04 and 05 with their physical assembly"):
             raise RuntimeError("Could not save updated Fusion assembly")
         archive = REPO / "cad/fusion/Rescuer_Printed_Assembly.f3d"
         options = design.exportManager.createFusionArchiveExportOptions(str(archive))
