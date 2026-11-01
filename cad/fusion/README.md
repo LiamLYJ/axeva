@@ -21,10 +21,17 @@ When an existing assembly has stale part 04/05 poses, the importer replaces
 only those two mesh occurrences. Their new local transforms are saved with the
 cloud design; a root-context transform override alone did not survive reopen.
 
-`BuildBackpack` creates an open 78 × 76 × 3 mm mounting plate
-with four 8 mm-high PCB standoffs. The 100 × 136 × 1.6 mm PCB reference and
-its two 2.0 mm and two 3.2 mm NPTH holes came from `AX650N_DEMO_V1_1.brd` in
-the user-provided SVN directory (r19018). The four 3.3 mm plate holes follow
+`BuildBackpack` creates an open 102 × 75.8 × 3 mm mounting plate
+with two 8 mm-high PCB supports. The plate's Fusion assembly bounding-box
+height remains approximately 76.69 mm after the existing small rotation; the
+width reaches the lower PCB mounting pair M1/M2. Both supports have Ø3.4 mm
+through-holes for the user's M3 metal standoffs. The 100 × 136 × 1.6 mm PCB
+reference shows all six Ø4.0 mm plated mounting holes from
+`AX650N_DEMO_V1_1.brd` in the user-provided SVN directory (r19018). The PCB
+is placed 43 mm above the plate center, following the final physical overlay
+photo; this nominally keeps the upper daughterboard outside the plate's
+outline. The four
+3.3 mm rear plate holes follow
 part 04's nominal 2.8 mm larger bores; the surrounding 5.5–6 mm circles are
 boss outer diameters. The plate sits behind part 04 and its four clearance
 holes align with the exposed larger bores. `BuildBackpack` checks the direction
@@ -34,6 +41,6 @@ rerun `ImportRescuer` first. The flat plate seats on four raised boss tips;
 the 4 mm gap to the surrounding face is intentional.
 
 The candidate M3×6 screws would enter the printed bosses from the rear plate.
-The actual printed bore sizes, PCB connector clearances, and screw engagement
-remain unverified. The 160 g combined mass and 80/80 g plate/board split in
-MJCF remain provisional.
+The actual printed bore sizes, PCB connector and daughterboard clearances,
+and screw engagement remain unverified. The 160 g combined mass and 80/80 g
+plate/board split in MJCF remain provisional.

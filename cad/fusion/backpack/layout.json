@@ -5,16 +5,18 @@
   "pcb_source": "AX650N_DEMO_V1_1.brd (AX650N_DEMO_V1.3/02_PCB, SVN r19018)",
   "board_thickness_reference_only": 1.6,
   "board_center_pcb_xy": [50.0, -68.0],
-  "board_offset_xy": [0.0, 0.0],
-  "mount_plate_width": 78.0,
-  "mount_plate_height": 76.0,
+  "board_offset_xy": [0.0, 43.0],
+  "mount_plate_width": 102.0,
+  "mount_plate_height": 75.8,
   "mount_plate_thickness": 3.0,
   "board_support_height": 8.0,
   "board_mount_holes": [
-    {"pcb_xy": [20.0, -88.0], "pcb_hole_diameter": 2.0, "post_radius": 3.2, "pilot_diameter": 1.35, "screw": "M1.6x6"},
-    {"pcb_xy": [80.0, -88.0], "pcb_hole_diameter": 2.0, "post_radius": 3.2, "pilot_diameter": 1.35, "screw": "M1.6x6"},
-    {"pcb_xy": [37.0, -80.1], "pcb_hole_diameter": 3.2, "post_radius": 4.0, "pilot_diameter": 2.5, "screw": "M3x6"},
-    {"pcb_xy": [63.0, -39.95], "pcb_hole_diameter": 3.2, "post_radius": 4.0, "pilot_diameter": 2.5, "screw": "M3x6"}
+    {"name": "M1", "pcb_xy": [5.0, -131.0], "pcb_hole_diameter": 4.0, "post_radius": 5.0, "clearance_diameter": 3.4, "mount": true},
+    {"name": "M2", "pcb_xy": [95.0, -131.0], "pcb_hole_diameter": 4.0, "post_radius": 5.0, "clearance_diameter": 3.4, "mount": true},
+    {"name": "M3", "pcb_xy": [14.0, -52.0], "pcb_hole_diameter": 4.0, "mount": false},
+    {"name": "M4", "pcb_xy": [86.0, -52.0], "pcb_hole_diameter": 4.0, "mount": false},
+    {"name": "M5", "pcb_xy": [5.0, -5.0], "pcb_hole_diameter": 4.0, "mount": false},
+    {"name": "M6", "pcb_xy": [95.0, -5.0], "pcb_hole_diameter": 4.0, "mount": false}
   ],
   "battery_part_id": 4,
   "part04_mount_face_y": -14.0,
@@ -32,5 +34,5 @@
   "assumed_plate_mass_g": 80.0,
   "assumed_board_mass_g": 80.0,
   "print_material": "PLA",
-  "note": "Open PCB plate with no perimeter walls. The four nominal 2.8 mm bores on part 04 local -Y face the robot's physical rear, matching the user's photo. The 5.5-6.0 mm circles are boss outer diameters, not holes. The 2 mm hole group used for parts 04/05 is not reused. Verify M3x6 screw bite and the actual printed dimensions before mounting. Board outline and four NPTH holes came from the AX650N DEMO PCB file. Total 160 g mass and 80/80 g split remain provisional."
+  "note": "The final physical photo places the original open plate under the lower half of the PCB. Widen it to 102 mm and use a 75.8 mm local height to retain approximately 76.69 mm assembly bounding-box height after the existing Fusion rotation. Align two 3.4 mm through-holes to PCB M1/M2 (4.0 mm plated drills) for the user's M3 metal standoffs. The upper PCB holes remain reference-only; the mounted daughterboard is nominally above the plate but its exact clearance is unmeasured. The four nominal 2.8 mm bores on part 04 local -Y face the robot's physical rear; the occupied 2 mm hole group is not reused. Verify printed fit before mounting. Total 160 g mass and 80/80 g split remain provisional."
 }

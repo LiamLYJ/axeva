@@ -80,13 +80,13 @@
       <!-- Part 05 is nearer the body than part 04. The occupied 2 mm holes
            are not reused by the PCB plate. -->
       <geom name="battery_backplate_preview" type="mesh" class="visual" pos="-0.019431727 -0.000350770 0.006246359" quat="0.000765261 -0.701182466 0.712961103 0.005387929" mesh="battery_backplate" material="power_support_material"/>
-      <!-- Open PCB plate: its four M3 clearance holes align to part 04's
-           separate rear bores. The 160 g mass and 80/80 g inertia split
-           remain provisional until a physical print fit and weighing. -->
+      <!-- Open PCB plate: its four rear clearance holes still align to part 04.
+           The widened face has two M3 holes for the PCB's lower mounting pair.
+           The 160 g mass and 80/80 g inertia split remain provisional. -->
       <body name="backpack" pos="-0.042995843 0.000131931 -0.004097694" quat="-0.495269755 -0.496351998 0.500329790 0.507949471">
-        <inertial pos="0.000007042 -0.000069007 0.005232119" mass="0.16" fullinertia="0.000163776283 0.000109313358 0.000268752424 -0.000000485740 0.000000004205 0.000000002486"/>
+        <inertial pos="0 0.0215 0.00515" mass="0.16" fullinertia="0.000237982 0.000138235333 0.0003718 0 0 -0.000012556"/>
         <geom name="backpack_box_visual" type="mesh" class="visual" mesh="backpack_box" rgba="0.9 0.72 0.28 1"/>
-        <geom name="backpack_board_envelope" type="box" class="visual" pos="0 0 0.0088" size="0.05 0.068 0.0008" rgba="0.1 0.45 0.2 0.65"/>
+        <geom name="backpack_board_envelope" type="box" class="visual" pos="0 0.043 0.0088" size="0.05 0.068 0.0008" rgba="0.1 0.45 0.2 0.65"/>
       </body>
       <!-- Part np_f970 -->
       <geom type="mesh" class="visual" pos="-0.0359693 0 -0.00385049" quat="0.00617059 0.70708 -0.70708 -0.00617059" mesh="np_f970" material="np_f970_material"/>

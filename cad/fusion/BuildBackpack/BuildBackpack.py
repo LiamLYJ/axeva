@@ -121,18 +121,18 @@ def board_hole_xy(layout: dict, hole: dict) -> tuple[float, float]:
                  + layout["board_offset_xy"][axis] for axis in (0, 1))
 
 
-def offset_plane(component: adsk.fusion.Component, height: float):
-    planes = component.constructionPlanes
-    plane_input = planes.createInput()
-    plane_input.setByOffset(component.xYConstructionPlane,
-                            adsk.core.ValueInput.createByReal(mm(height)))
-    return planes.add(plane_input)
+def selected_board_holes(layout: dict) -> list[dict]:
+    holes = [hole for hole in layout["board_mount_holes"] if hole["mount"]]
+    if len(holes) != 2:
+        raise ValueError(f"Expected two selected PCB mounting holes, got {len(holes)}")
+    return holes
 
 
 def create_mount_plate(component: adsk.fusion.Component,
                        layout: dict) -> adsk.fusion.BRepBody:
+    board_holes = selected_board_holes(layout)
     base_sketch = component.sketches.add(component.xYConstructionPlane)
-    base_sketch.name = "Open mounting plate; board edges stay unobstructed"
+    base_sketch.name = "Open center plate; board edges stay unobstructed"
     rectangle(base_sketch, layout["mount_plate_width"],
               layout["mount_plate_height"])
     extrude(component, base_sketch.profiles.item(0),
@@ -140,9 +140,12 @@ def create_mount_plate(component: adsk.fusion.Component,
             adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
 
     supports = component.sketches.add(component.xYConstructionPlane)
-    supports.name = "Four posts at PCB NPTH mounting holes"
-    for hole in layout["board_mount_holes"]:
+    supports.name = "Two posts at PCB M1-M2 plated mounting holes"
+    for hole in board_holes:
         x, y = board_hole_xy(layout, hole)
+        if (abs(x) + hole["post_radius"] > layout["mount_plate_width"] / 2
+                or abs(y) + hole["post_radius"] > layout["mount_plate_height"] / 2):
+            raise ValueError(f"PCB support {hole['name']} exceeds the plate outline")
         supports.sketchCurves.sketchCircles.addByCenterRadius(
             point(x, y), mm(hole["post_radius"]))
     pad_profiles = adsk.core.ObjectCollection.create()
@@ -151,18 +154,16 @@ def create_mount_plate(component: adsk.fusion.Component,
     extrude(component, pad_profiles, layout["board_support_height"],
             adsk.fusion.FeatureOperations.JoinFeatureOperation)
 
-    pilots = component.sketches.add(
-        offset_plane(component, layout["mount_plate_thickness"]))
-    pilots.name = "PLA pilot bores for two M1.6 and two M3 board screws"
-    for hole in layout["board_mount_holes"]:
+    clearances = component.sketches.add(component.xYConstructionPlane)
+    clearances.name = "3.4 mm clearance through-holes for M3 metal PCB standoffs"
+    for hole in board_holes:
         x, y = board_hole_xy(layout, hole)
-        pilots.sketchCurves.sketchCircles.addByCenterRadius(
-            point(x, y), mm(hole["pilot_diameter"] / 2))
-    pilot_profiles = adsk.core.ObjectCollection.create()
-    for i in range(pilots.profiles.count):
-        pilot_profiles.add(pilots.profiles.item(i))
-    extrude(component, pilot_profiles,
-            layout["board_support_height"] - layout["mount_plate_thickness"],
+        clearances.sketchCurves.sketchCircles.addByCenterRadius(
+            point(x, y), mm(hole["clearance_diameter"] / 2))
+    clearance_profiles = adsk.core.ObjectCollection.create()
+    for i in range(clearances.profiles.count):
+        clearance_profiles.add(clearances.profiles.item(i))
+    extrude(component, clearance_profiles, layout["board_support_height"],
             adsk.fusion.FeatureOperations.CutFeatureOperation)
 
     holes = component.sketches.add(component.xYConstructionPlane)
@@ -198,6 +199,20 @@ def create_board_reference(component: adsk.fusion.Component, layout: dict) -> No
     extrude(occurrence.component, sketch.profiles.item(0),
             layout["board_thickness_reference_only"],
             adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    drill = occurrence.component.sketches.add(
+        occurrence.component.xYConstructionPlane)
+    drill.name = "Six 4 mm PCB mounting holes; M1-M2 used by this plate"
+    for hole in layout["board_mount_holes"]:
+        x = hole["pcb_xy"][0] - layout["board_center_pcb_xy"][0]
+        y = hole["pcb_xy"][1] - layout["board_center_pcb_xy"][1]
+        drill.sketchCurves.sketchCircles.addByCenterRadius(
+            point(x, y), mm(hole["pcb_hole_diameter"] / 2))
+    drill_profiles = adsk.core.ObjectCollection.create()
+    for i in range(drill.profiles.count):
+        drill_profiles.add(drill.profiles.item(i))
+    extrude(occurrence.component, drill_profiles,
+            layout["board_thickness_reference_only"],
+            adsk.fusion.FeatureOperations.CutFeatureOperation)
     occurrence.component.bRepBodies.item(0).name = "Board envelope - reference only"
 
 
@@ -251,7 +266,7 @@ def run(context) -> None:
         ui.messageBox(
             "Open PCB mount aligned to part 04's separate large rear bores.\n"
             "Fusion cloud design and local F3D saved; print and MJCF STLs exported.\n"
-            "PCB pilots and screw engagement still need a print-fit check."
+            "PCB M3 clearance holes and screw engagement still need a print-fit check."
         )
     except Exception:
         if ui:
