@@ -43,9 +43,10 @@ locations must be checked against the assembled robot before manufacturing.
 
 The board reference follows `AX650N_DEMO_V1_1.brd`: 100 × 136 mm with six
 Ø4.0 mm plated mounting holes. The open 102 × 75.8 × 3 mm PLA plate keeps its
-approximately 76.69 mm Fusion assembly height and has two Ø3.4 mm through-holes aligned to the PCB's lower
-M1/M2 holes for the user's M3 metal standoffs. Four separate M3 clearance
-holes still align to part 04's exposed larger bores. `BuildBackpack.py` checks that the
+approximately 76.69 mm Fusion assembly height and has two nominal Ø2.8 mm
+blind pilot holes aligned to the PCB's lower M1/M2 holes. The user's M3×6
+screws form threads directly in the PLA. Four separate M3 clearance holes
+still align to part 04's exposed larger bores. `BuildBackpack.py` checks that the
 bores face rearward before exporting. The printed assembly still needs a
 physical check of screw engagement, the occupied 2 mm holes, and connector
 clearance.

@@ -128,6 +128,14 @@ def selected_board_holes(layout: dict) -> list[dict]:
     return holes
 
 
+def offset_plane(component: adsk.fusion.Component, height: float):
+    planes = component.constructionPlanes
+    plane_input = planes.createInput()
+    plane_input.setByOffset(component.xYConstructionPlane,
+                            adsk.core.ValueInput.createByReal(mm(height)))
+    return planes.add(plane_input)
+
+
 def create_mount_plate(component: adsk.fusion.Component,
                        layout: dict) -> adsk.fusion.BRepBody:
     board_holes = selected_board_holes(layout)
@@ -154,16 +162,18 @@ def create_mount_plate(component: adsk.fusion.Component,
     extrude(component, pad_profiles, layout["board_support_height"],
             adsk.fusion.FeatureOperations.JoinFeatureOperation)
 
-    clearances = component.sketches.add(component.xYConstructionPlane)
-    clearances.name = "3.4 mm clearance through-holes for M3 metal PCB standoffs"
+    pilots = component.sketches.add(
+        offset_plane(component, layout["mount_plate_thickness"]))
+    pilots.name = "2.8 mm blind pilot holes for M3x6 screws into PLA"
     for hole in board_holes:
         x, y = board_hole_xy(layout, hole)
-        clearances.sketchCurves.sketchCircles.addByCenterRadius(
-            point(x, y), mm(hole["clearance_diameter"] / 2))
-    clearance_profiles = adsk.core.ObjectCollection.create()
-    for i in range(clearances.profiles.count):
-        clearance_profiles.add(clearances.profiles.item(i))
-    extrude(component, clearance_profiles, layout["board_support_height"],
+        pilots.sketchCurves.sketchCircles.addByCenterRadius(
+            point(x, y), mm(hole["pilot_diameter"] / 2))
+    pilot_profiles = adsk.core.ObjectCollection.create()
+    for i in range(pilots.profiles.count):
+        pilot_profiles.add(pilots.profiles.item(i))
+    extrude(component, pilot_profiles,
+            layout["board_support_height"] - layout["mount_plate_thickness"],
             adsk.fusion.FeatureOperations.CutFeatureOperation)
 
     holes = component.sketches.add(component.xYConstructionPlane)
@@ -266,7 +276,7 @@ def run(context) -> None:
         ui.messageBox(
             "Open PCB mount aligned to part 04's separate large rear bores.\n"
             "Fusion cloud design and local F3D saved; print and MJCF STLs exported.\n"
-            "PCB M3 clearance holes and screw engagement still need a print-fit check."
+            "Check printed PCB pilots and M3x6 screw grip before loading the board."
         )
     except Exception:
         if ui:

@@ -24,10 +24,13 @@ cloud design; a root-context transform override alone did not survive reopen.
 `BuildBackpack` creates an open 102 × 75.8 × 3 mm mounting plate
 with two 8 mm-high PCB supports. The plate's Fusion assembly bounding-box
 height remains approximately 76.69 mm after the existing small rotation; the
-width reaches the lower PCB mounting pair M1/M2. Both supports have Ø3.4 mm
-through-holes for the user's M3 metal standoffs. The 100 × 136 × 1.6 mm PCB
-reference shows all six Ø4.0 mm plated mounting holes from
-`AX650N_DEMO_V1_1.brd` in the user-provided SVN directory (r19018). The PCB
+width reaches the lower PCB mounting pair M1/M2. Both supports have nominal
+Ø2.8 mm blind pilot holes, 5 mm deep from the PCB seating face. M3×6 screws
+form threads directly in the PLA; the nominal 1.6 mm PCB leaves 4.4 mm of
+each screw to engage when its length is measured under the head.
+The 100 × 136 × 1.6 mm PCB reference shows all six Ø4.0 mm plated mounting
+holes from `AX650N_DEMO_V1_1.brd` in the user-provided SVN directory
+(r19018). The PCB
 is placed 43 mm above the plate center, following the final physical overlay
 photo; this nominally keeps the upper daughterboard outside the plate's
 outline. The four
@@ -40,7 +43,7 @@ the mount or updating Fusion. If the open design differs from the manifest,
 rerun `ImportRescuer` first. The flat plate seats on four raised boss tips;
 the 4 mm gap to the surrounding face is intentional.
 
-The candidate M3×6 screws would enter the printed bosses from the rear plate.
-The actual printed bore sizes, PCB connector and daughterboard clearances,
-and screw engagement remain unverified. The 160 g combined mass and 80/80 g
+The M3×6 screws enter the printed supports through the PCB. The actual
+printed bore sizes, PCB connector and daughterboard clearances, and screw
+engagement remain unverified. The 160 g combined mass and 80/80 g
 plate/board split in MJCF remain provisional.

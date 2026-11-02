@@ -11,8 +11,8 @@
   "mount_plate_thickness": 3.0,
   "board_support_height": 8.0,
   "board_mount_holes": [
-    {"name": "M1", "pcb_xy": [5.0, -131.0], "pcb_hole_diameter": 4.0, "post_radius": 5.0, "clearance_diameter": 3.4, "mount": true},
-    {"name": "M2", "pcb_xy": [95.0, -131.0], "pcb_hole_diameter": 4.0, "post_radius": 5.0, "clearance_diameter": 3.4, "mount": true},
+    {"name": "M1", "pcb_xy": [5.0, -131.0], "pcb_hole_diameter": 4.0, "post_radius": 5.0, "pilot_diameter": 2.8, "mount": true},
+    {"name": "M2", "pcb_xy": [95.0, -131.0], "pcb_hole_diameter": 4.0, "post_radius": 5.0, "pilot_diameter": 2.8, "mount": true},
     {"name": "M3", "pcb_xy": [14.0, -52.0], "pcb_hole_diameter": 4.0, "mount": false},
     {"name": "M4", "pcb_xy": [86.0, -52.0], "pcb_hole_diameter": 4.0, "mount": false},
     {"name": "M5", "pcb_xy": [5.0, -5.0], "pcb_hole_diameter": 4.0, "mount": false},
@@ -34,5 +34,5 @@
   "assumed_plate_mass_g": 80.0,
   "assumed_board_mass_g": 80.0,
   "print_material": "PLA",
-  "note": "The final physical photo places the original open plate under the lower half of the PCB. Widen it to 102 mm and use a 75.8 mm local height to retain approximately 76.69 mm assembly bounding-box height after the existing Fusion rotation. Align two 3.4 mm through-holes to PCB M1/M2 (4.0 mm plated drills) for the user's M3 metal standoffs. The upper PCB holes remain reference-only; the mounted daughterboard is nominally above the plate but its exact clearance is unmeasured. The four nominal 2.8 mm bores on part 04 local -Y face the robot's physical rear; the occupied 2 mm hole group is not reused. Verify printed fit before mounting. Total 160 g mass and 80/80 g split remain provisional."
+  "note": "The final physical photo places the original open plate under the lower half of the PCB. Widen it to 102 mm and use a 75.8 mm local height to retain approximately 76.69 mm assembly bounding-box height after the existing Fusion rotation. Align two nominal 2.8 mm blind pilot holes to PCB M1/M2 (4.0 mm plated drills) so M3x6 screws can form threads directly in printed PLA. The 5 mm pilot depth leaves 0.6 mm tip clearance after the nominal 1.6 mm PCB when screw length is measured under the head. Check the printed hole size and screw grip on the user's printer before loading the board. The upper PCB holes remain reference-only; the mounted daughterboard is nominally above the plate but its exact clearance is unmeasured. The four nominal 2.8 mm bores on part 04 local -Y face the robot's physical rear; the occupied 2 mm hole group is not reused. Total 160 g mass and 80/80 g split remain provisional."
 }
