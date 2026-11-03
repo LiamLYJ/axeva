@@ -116,15 +116,24 @@ def extrude(component: adsk.fusion.Component, profile,
     return result
 
 
+def board_rotation_sign(layout: dict) -> int:
+    angle = layout["board_rotation_deg"]
+    if angle not in (0, 180):
+        raise ValueError(f"Unsupported PCB rotation: {angle} degrees")
+    return -1 if angle == 180 else 1
+
+
 def board_hole_xy(layout: dict, hole: dict) -> tuple[float, float]:
-    return tuple(hole["pcb_xy"][axis] - layout["board_center_pcb_xy"][axis]
+    sign = board_rotation_sign(layout)
+    return tuple(sign * (hole["pcb_xy"][axis]
+                         - layout["board_center_pcb_xy"][axis])
                  + layout["board_offset_xy"][axis] for axis in (0, 1))
 
 
 def selected_board_holes(layout: dict) -> list[dict]:
     holes = [hole for hole in layout["board_mount_holes"] if hole["mount"]]
-    if len(holes) != 2:
-        raise ValueError(f"Expected two selected PCB mounting holes, got {len(holes)}")
+    if len(holes) != 4:
+        raise ValueError(f"Expected four selected PCB mounting holes, got {len(holes)}")
     return holes
 
 
@@ -148,7 +157,7 @@ def create_mount_plate(component: adsk.fusion.Component,
             adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
 
     supports = component.sketches.add(component.xYConstructionPlane)
-    supports.name = "Two posts at PCB M1-M2 plated mounting holes"
+    supports.name = "Four posts at PCB M3-M6 mounting holes"
     for hole in board_holes:
         x, y = board_hole_xy(layout, hole)
         if (abs(x) + hole["post_radius"] > layout["mount_plate_width"] / 2
@@ -198,6 +207,9 @@ def create_mount_plate(component: adsk.fusion.Component,
 
 def create_board_reference(component: adsk.fusion.Component, layout: dict) -> None:
     offset = adsk.core.Matrix3D.create()
+    sign = board_rotation_sign(layout)
+    offset.setCell(0, 0, sign)
+    offset.setCell(1, 1, sign)
     offset.setCell(2, 3, mm(layout["board_support_height"]))
     offset.setCell(0, 3, mm(layout["board_offset_xy"][0]))
     offset.setCell(1, 3, mm(layout["board_offset_xy"][1]))
@@ -211,7 +223,7 @@ def create_board_reference(component: adsk.fusion.Component, layout: dict) -> No
             adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
     drill = occurrence.component.sketches.add(
         occurrence.component.xYConstructionPlane)
-    drill.name = "Six 4 mm PCB mounting holes; M1-M2 used by this plate"
+    drill.name = "Six 4 mm PCB mounting holes; M3-M6 used by this plate"
     for hole in layout["board_mount_holes"]:
         x = hole["pcb_xy"][0] - layout["board_center_pcb_xy"][0]
         y = hole["pcb_xy"][1] - layout["board_center_pcb_xy"][1]
