@@ -19,9 +19,9 @@ import adsk.fusion
 REPO = Path(__file__).resolve().parents[3]
 LAYOUT = REPO / "cad/fusion/backpack/layout.json"
 MANIFEST = REPO / "cad/fusion/assembly_manifest.json"
-OUTPUT = REPO / "cad/fusion/backpack/Rescuer_Backpack_Box.stl"
-SIM_OUTPUT = REPO / "src/mjlab_rescuer/robot/rescuer/assets/backpack_box.stl"
-ARCHIVE = REPO / "cad/fusion/Rescuer_Printed_Assembly.f3d"
+OUTPUT = REPO / "cad/fusion/backpack/Axeva_Backpack_Box.stl"
+SIM_OUTPUT = REPO / "src/mjlab_axeva/robot/axeva/assets/backpack_box.stl"
+ARCHIVE = REPO / "cad/fusion/Axeva_Printed_Assembly.f3d"
 OLD_BOX_NAME = "Backpack box - 120x140 board - M2x6"
 INTERIM_MOUNT_NAME = "Open PCB mount - AX650N DEMO - M2x6"
 MOUNT_NAME = "Open PCB mount - AX650N DEMO - M3x6"
@@ -87,7 +87,7 @@ def live_part04_transform(root: adsk.fusion.Component,
     if error > 1e-4:
         raise RuntimeError(
             "Fusion part 04 differs from assembly_manifest.json; run "
-            "ImportRescuer on the saved cloud assembly before BuildBackpack "
+            "ImportAxeva on the saved cloud assembly before BuildBackpack "
             f"(largest transform difference: {error:.4g})."
         )
     return live
@@ -245,8 +245,8 @@ def run(context) -> None:
         ui = app.userInterface
         doc = app.activeDocument
         design = adsk.fusion.Design.cast(app.activeProduct)
-        if not doc or not design or "Rescuer_Printed_Assembly" not in doc.name:
-            raise RuntimeError("Open Rescuer_Printed_Assembly before running BuildBackpack")
+        if not doc or not design or "Axeva_Printed_Assembly" not in doc.name:
+            raise RuntimeError("Open Axeva_Printed_Assembly before running BuildBackpack")
         root = design.rootComponent
         if not any(occ.component.name == "Printed parts - approximate assembly"
                    for occ in root.occurrences):

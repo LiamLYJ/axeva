@@ -1,4 +1,4 @@
-"""Flat velocity tracking for the HD-1910 MicroDuck-shaped Rescuer."""
+"""Flat velocity tracking for the HD-1910 MicroDuck-shaped Axeva."""
 
 import math
 from copy import deepcopy
@@ -29,8 +29,8 @@ from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
-from mjlab_rescuer.robot.rescuer_constants import RESCUER_ROBOT_CFG
-from mjlab_rescuer.tasks import mdp as rescuer_mdp
+from mjlab_axeva.robot.axeva_constants import AXEVA_ROBOT_CFG
+from mjlab_axeva.tasks import mdp as axeva_mdp
 
 # Curriculum stages are expressed in env steps: iteration * NUM_STEPS_PER_ENV.
 NUM_STEPS_PER_ENV = 24
@@ -43,8 +43,8 @@ FOOT_GEOM_NAMES = ("left_foot_collision", "right_foot_collision")
 FOOT_SITE_NAMES = ("left_foot", "right_foot")
 
 
-def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
-    """Create the Rescuer flat velocity environment (base template + wiring)."""
+def make_axeva_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+    """Create the Axeva flat velocity environment (base template + wiring)."""
 
     # Match the original walking MJCF's two foot collision meshes and sites.
     feet_ground_cfg = ContactSensorCfg(
@@ -83,7 +83,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # The base velocity template uses rough terrain by default.
     cfg.scene.terrain.terrain_type = "plane"
     cfg.scene.terrain.terrain_generator = None
-    cfg.scene.entities = {"robot": RESCUER_ROBOT_CFG}
+    cfg.scene.entities = {"robot": AXEVA_ROBOT_CFG}
     cfg.scene.sensors = (feet_ground_cfg, self_collision_cfg, foot_height_scan_cfg)
     cfg.viewer.body_name = "trunk_base"
     cfg.viewer.distance = 1.5
@@ -154,7 +154,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     command.viz.z_offset = 0.5
 
     # Swap in the turn-in-place-capable subclass, then enable the bucket.
-    cfg.commands["twist"] = rescuer_mdp.VelocityCommandCommandOnlyCfg(
+    cfg.commands["twist"] = axeva_mdp.VelocityCommandCommandOnlyCfg(
         **vars(command)
     )
     cfg.commands["twist"].rel_turn_in_place_envs = TURN_IN_PLACE_FRACTION
@@ -162,7 +162,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # --- Events.
     # BAM writes per-world friction and damping; mjlab must expand both fields.
     cfg.events["expand_bam_friction_fields"] = EventTermCfg(
-        func=rescuer_mdp.expand_bam_friction_fields,
+        func=axeva_mdp.expand_bam_friction_fields,
         mode="startup",
     )
     cfg.events["reset_base"].params["pose_range"]["z"] = (0.12, 0.13)
@@ -185,7 +185,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     }
 
     # --- Rewards. Keep the existing tracking objective; wire it to two legs.
-    # Keep the previous Rescuer tracking tolerances for this first baseline;
+    # Keep the previous Axeva tracking tolerances for this first baseline;
     # they have not yet been tuned against the HD-1910 robot.
     cfg.rewards["track_linear_velocity"].weight = 2.0
     cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.05)
@@ -193,7 +193,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.25)
     # L2 yaw cost retains a gradient when the Gaussian tracking reward is tiny.
     cfg.rewards["yaw_tracking_l2"] = RewardTermCfg(
-        func=rescuer_mdp.yaw_tracking_l2,
+        func=axeva_mdp.yaw_tracking_l2,
         weight=-0.1,
         params={"command_name": "twist"},
     )
@@ -259,14 +259,14 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # actuators + falls). Sanitize them and terminate envs whose physics
     # state went NaN before it cascades into the buffers.
     for _term, _safe in (
-        ("foot_contact_forces", rescuer_mdp.foot_contact_forces_safe),
-        ("foot_height", rescuer_mdp.foot_height_safe),
-        ("foot_air_time", rescuer_mdp.foot_air_time_safe),
+        ("foot_contact_forces", axeva_mdp.foot_contact_forces_safe),
+        ("foot_height", axeva_mdp.foot_height_safe),
+        ("foot_air_time", axeva_mdp.foot_air_time_safe),
     ):
         if _term in cfg.observations["critic"].terms:
             cfg.observations["critic"].terms[_term].func = _safe
     cfg.terminations["nan_state"] = TerminationTermCfg(
-        func=rescuer_mdp.robot_state_is_nan,
+        func=axeva_mdp.robot_state_is_nan,
         time_out=False,
         params={"sensor_names": (feet_ground_cfg.name,)},
     )
@@ -297,7 +297,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
     # Standing envs: 2% -> 25% by iteration 2000.
     cfg.curriculum["standing_envs"] = CurriculumTermCfg(
-        func=rescuer_mdp.standing_envs_curriculum,
+        func=axeva_mdp.standing_envs_curriculum,
         params={
             "command_name": "twist",
             "standing_stages": [
@@ -312,7 +312,7 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # CoM randomization range: ±3 mm -> ±15 mm by iteration 1500 (microduck
     # cap — beyond the foot support polygon balance becomes unlearnable).
     cfg.curriculum["com_range"] = CurriculumTermCfg(
-        func=rescuer_mdp.com_range_curriculum,
+        func=axeva_mdp.com_range_curriculum,
         params={
             "event_name": "base_com",
             "range_stages": [
@@ -337,8 +337,8 @@ def make_rescuer_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     return cfg
 
 
-# Preserve Rescuer's PPO baseline and checkpoint convention for the first run.
-RescuerRlCfg = RslRlOnPolicyRunnerCfg(
+# Preserve Axeva's PPO baseline and checkpoint convention for the first run.
+AxevaRlCfg = RslRlOnPolicyRunnerCfg(
     actor=RslRlModelCfg(
         hidden_dims=(512, 256, 128),
         activation="elu",
@@ -368,7 +368,7 @@ RescuerRlCfg = RslRlOnPolicyRunnerCfg(
         desired_kl=0.01,
         max_grad_norm=1.0,
     ),
-    wandb_project="mjlab_rescuer",
+    wandb_project="mjlab_axeva",
     experiment_name="velocity",  # Directory under logs/rsl_rl/
     run_name="velocity",  # Appended to the timestamped run dir
     save_interval=250,

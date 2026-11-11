@@ -3,7 +3,7 @@
 - The walking MJCF and 38 referenced STL meshes come from
   [Pollen Robotics microduck_rl](https://github.com/pollen-robotics/microduck_rl),
   source checkout `cb70b792312d559a4da09064d92009079671815f`.
-  The XML was modified for Rescuer's motor placeholders and model name.
+  The XML was modified for Axeva's motor placeholders and model name.
   The STL files are unmodified. The XML is Apache-2.0; the STL meshes are
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/),
   as stated in the upstream [model license](https://github.com/pollen-robotics/microduck_rl/blob/develop/LICENSE-MODELS.md).

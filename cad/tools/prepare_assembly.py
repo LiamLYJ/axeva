@@ -23,8 +23,8 @@ from scipy.spatial.transform import Rotation
 ROOT = Path(__file__).resolve().parents[2]
 PRINT_PACKAGE = ROOT / "cad/reference/print_parts/fusion_compatible.3mf"
 PRINT_PARTS = ROOT / "cad/reference/print_parts/individual"
-ASSETS = ROOT / "src/mjlab_rescuer/robot/rescuer/assets"
-ROBOT_XML = ROOT / "src/mjlab_rescuer/robot/rescuer/robot.xml"
+ASSETS = ROOT / "src/mjlab_axeva/robot/axeva/assets"
+ROBOT_XML = ROOT / "src/mjlab_axeva/robot/axeva/robot.xml"
 MANIFEST = ROOT / "cad/fusion/assembly_manifest.json"
 NS = {"m": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
 

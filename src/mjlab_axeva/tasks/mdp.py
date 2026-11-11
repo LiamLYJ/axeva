@@ -1,6 +1,6 @@
-"""Rescuer-specific MDP functions.
+"""Axeva-specific MDP functions.
 
-Start of the rescuer twin of mjlab_microduck's ``tasks/mdp.py``: custom
+Start of the axeva twin of mjlab_microduck's ``tasks/mdp.py``: custom
 curriculums that mjlab 1.3.0 does not provide natively. mjlab has a generic
 ``reward_curriculum`` (used directly in the env cfg for weight ramps), but
 nothing for command-term fractions or event param ranges — these two are

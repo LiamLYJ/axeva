@@ -1,11 +1,11 @@
-"""Compile the Rescuer walking MJCF and verify the training interface."""
+"""Compile the Axeva walking MJCF and verify the training interface."""
 
 from pathlib import Path
 
 import mujoco
 
 
-ROBOT_DIR = Path(__file__).resolve().parents[1] / "src/mjlab_rescuer/robot/rescuer"
+ROBOT_DIR = Path(__file__).resolve().parents[1] / "src/mjlab_axeva/robot/axeva"
 JOINT_NAMES = (
     "left_hip_yaw", "left_hip_roll", "left_hip_pitch", "left_knee",
     "left_ankle", "neck_pitch", "head_pitch", "head_yaw", "head_roll",
@@ -34,7 +34,7 @@ def main() -> None:
         assert geom.group[0] == 2
     for name in ("imu_ang_vel", "imu_lin_vel", "imu_accel"):
         robot.sensor(name)
-    print("Rescuer MJCF OK: 14 joints, 14 motors, 2 feet, IMU, provisional 160 g PCB mount+board")
+    print("Axeva MJCF OK: 14 joints, 14 motors, 2 feet, IMU, provisional 160 g PCB mount+board")
 
 
 if __name__ == "__main__":

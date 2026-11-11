@@ -17,7 +17,7 @@ import adsk.fusion
 REPO = Path(__file__).resolve().parents[3]
 MANIFEST = REPO / "cad/fusion/assembly_manifest.json"
 PRINT_PARTS = REPO / "cad/reference/print_parts/individual"
-SIM_ASSETS = REPO / "src/mjlab_rescuer/robot/rescuer/assets"
+SIM_ASSETS = REPO / "src/mjlab_axeva/robot/axeva/assets"
 
 
 def fusion_transform(values: list[list[float]]) -> adsk.core.Matrix3D:
@@ -87,7 +87,7 @@ def run(context) -> None:
             doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
             if not doc:
                 raise RuntimeError("Cannot create a Fusion design")
-            doc.name = "Rescuer_Printed_Assembly"
+            doc.name = "Axeva_Printed_Assembly"
             design = adsk.fusion.Design.cast(app.activeProduct)
             root = design.rootComponent
 
@@ -168,17 +168,17 @@ def run(context) -> None:
 
         projects = app.data.dataProjects
         matches = [projects.item(i) for i in range(projects.count)
-                   if projects.item(i).name == "Rescuer_Backpack"]
+                   if projects.item(i).name == "Axeva_Backpack"]
         if len(matches) != 1:
-            raise RuntimeError("Expected one Fusion project named Rescuer_Backpack")
+            raise RuntimeError("Expected one Fusion project named Axeva_Backpack")
         if not doc.isSaved and not doc.saveAs(
-                "Rescuer_Printed_Assembly", matches[0].rootFolder,
+                "Axeva_Printed_Assembly", matches[0].rootFolder,
                 "Assembly reference from the user's printed parts", ""):
-            raise RuntimeError("Could not save Fusion assembly to Rescuer_Backpack")
+            raise RuntimeError("Could not save Fusion assembly to Axeva_Backpack")
         if doc.isSaved and updated and complete and not doc.save(
                 "Align printed parts 04 and 05 with their physical assembly"):
             raise RuntimeError("Could not save updated Fusion assembly")
-        archive = REPO / "cad/fusion/Rescuer_Printed_Assembly.f3d"
+        archive = REPO / "cad/fusion/Axeva_Printed_Assembly.f3d"
         options = design.exportManager.createFusionArchiveExportOptions(str(archive))
         if not design.exportManager.execute(options):
             raise RuntimeError(f"Could not export {archive}")
@@ -186,11 +186,11 @@ def run(context) -> None:
         ui.messageBox(
             f"Imported {len(data['instances'])} print-mesh occurrences and "
             f"{len(data['torso_reference'])} hidden MJCF torso references.\n"
-            "Saved to Rescuer_Backpack and exported cad/fusion/"
-            "Rescuer_Printed_Assembly.f3d. Placements are visual estimates."
+            "Saved to Axeva_Backpack and exported cad/fusion/"
+            "Axeva_Printed_Assembly.f3d. Placements are visual estimates."
         )
     except Exception:
         if ui:
-            ui.messageBox("Rescuer import failed:\n" + traceback.format_exc())
+            ui.messageBox("Axeva import failed:\n" + traceback.format_exc())
         else:
             raise

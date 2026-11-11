@@ -1,4 +1,4 @@
-"""Evaluate a trained Rescuer policy under fixed velocity commands.
+"""Evaluate a trained Axeva policy under fixed velocity commands.
 
 Holds each test command by collapsing the live command-term ranges to a single
 point AND zeroing rel_standing_envs / rel_forward_envs (otherwise a fraction
@@ -18,7 +18,7 @@ from mjlab.envs import ManagerBasedRlEnv
 from mjlab.rl import RslRlVecEnvWrapper
 from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls
 
-TASK = "Mjlab-Velocity-Flat-Rescuer"
+TASK = "Mjlab-Velocity-Flat-Axeva"
 
 CMDS = (
     (0.0, 0.0, 0.0),  # stand

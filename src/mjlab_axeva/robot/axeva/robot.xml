@@ -2,9 +2,9 @@
 <!-- MicroDuck walking morphology from onshape-to-robot. Servo visual meshes and
      link inertias remain XL330-era proxies until the assembled HD-1910 robot
      is measured. Training replaces these motor placeholders with the HD-1910
-     BAM M6 voltage/friction model in rescuer_constants.py. -->
+     BAM M6 voltage/friction model in axeva_constants.py. -->
 <!-- Onshape https://cad.onshape.com/documents/804927696f06d877f3f1803e/w/5b75db19292e71970de02dee/e/ef6e972847fec8d82570b35e -->
-<mujoco model="rescuer">
+<mujoco model="axeva">
   <compiler angle="radian" meshdir="assets" autolimits="true"/>
   <default>
     <default class="microduck">

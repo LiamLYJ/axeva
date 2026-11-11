@@ -1,6 +1,6 @@
 {
   "source_3mf": "cad/reference/print_parts/fusion_compatible.3mf",
-  "source_xml": "src/mjlab_rescuer/robot/rescuer/robot.xml",
+  "source_xml": "src/mjlab_axeva/robot/axeva/robot.xml",
   "units": "mm",
   "print_counts": {
     "1": 2,

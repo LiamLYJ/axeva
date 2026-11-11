@@ -3,7 +3,7 @@ from pathlib import Path
 
 import mujoco
 
-scene = Path(__file__).resolve().parents[1] / "src/mjlab_rescuer/robot/rescuer/scene.xml"
+scene = Path(__file__).resolve().parents[1] / "src/mjlab_axeva/robot/axeva/scene.xml"
 model = mujoco.MjModel.from_xml_path(str(scene))
 
 home_id = model.key("home").id

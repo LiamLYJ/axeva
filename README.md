@@ -1,7 +1,7 @@
-# Rescuer
+# Axeva
 
 One flat-ground velocity tracking task for the assembled MicroDuck-shaped
-Rescuer. The MJCF contains 14 actuated joints, two feet and an IMU. Training
+Axeva. The MJCF contains 14 actuated joints, two feet and an IMU. Training
 uses mjlab, RSL-RL and a BAM M6 model for the Feetech HD-1910 servos.
 
 ```bash
@@ -9,7 +9,7 @@ uv sync --frozen
 uv run --frozen python scripts/check_model.py
 uv run --frozen python scripts/view_robot.py  # desktop GUI, static home pose
 uv run --frozen list-envs
-uv run --frozen train Mjlab-Velocity-Flat-Rescuer --env.scene.num-envs 4096
+uv run --frozen train Mjlab-Velocity-Flat-Axeva --env.scene.num-envs 4096
 ```
 
 On macOS, `view_robot.py` automatically restarts under the virtual environment's
@@ -29,6 +29,6 @@ controller and will not hold a standing pose by themselves.
 
 `scripts/play.py`, `scripts/leg_lift.py` and `scripts/foot_workspace.py` are
 legacy four-leg examples and do not apply to this robot. Use mjlab's `play`
-command for a trained Rescuer policy.
+command for a trained Axeva policy.
 
 Source and license details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

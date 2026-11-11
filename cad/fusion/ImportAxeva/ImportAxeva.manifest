@@ -1,9 +1,9 @@
 {
   "autodeskProduct": "Fusion360",
   "type": "script",
-  "author": "Rescuer project",
+  "author": "Axeva project",
   "description": {
-    "": "Import each printed MicroDuck part and place it using the Rescuer MJCF reference."
+    "": "Import each printed MicroDuck part and place it using the Axeva MJCF reference."
   },
   "supportedOS": "mac|windows",
   "editEnabled": true

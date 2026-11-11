@@ -1,8 +1,8 @@
 # Fusion designs
 
-`Rescuer_Printed_Assembly.f3d` is the first assembly reference, created from
+`Axeva_Printed_Assembly.f3d` is the first assembly reference, created from
 the user's 3MF printed components. It is saved in the Fusion cloud project
-`Rescuer_Backpack` and exported here for local reproducibility. Individual
+`Axeva_Backpack` and exported here for local reproducibility. Individual
 components remain separate mesh bodies in Fusion; the assembly positions are
 visual estimates guided by `robot.xml`, not manufacturing datums or joints.
 Part 01 is used twice at the ankle bearings, matching the print-build quantity;
@@ -14,7 +14,7 @@ rear. The exact screw path and holding strength need physical verification.
 
 To rebuild it, run `uv run --frozen python cad/tools/prepare_assembly.py`, then
 in Fusion open **Utilities → Scripts and Add-Ins** (`Shift+S`), add the
-`cad/fusion/ImportRescuer` folder if needed, and run `ImportRescuer`. The script
+`cad/fusion/ImportAxeva` folder if needed, and run `ImportAxeva`. The script
 reuses an open complete assembly, or creates a new one, then saves it to the
 Fusion project and exports the local `.f3d` file.
 When an existing assembly has stale part 04/05 poses, the importer replaces
@@ -39,7 +39,7 @@ boss outer diameters. The plate sits behind part 04 and its four clearance
 holes align with the exposed larger bores. `BuildBackpack` checks the direction
 of those bores and reads the live `part_04` assembly transform before exporting
 the mount or updating Fusion. If the open design differs from the manifest,
-rerun `ImportRescuer` first. The flat plate seats on four raised boss tips;
+rerun `ImportAxeva` first. The flat plate seats on four raised boss tips;
 the 4 mm gap to the surrounding face is intentional.
 
 The M3×6 screws enter the printed supports through the PCB. The actual

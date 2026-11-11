@@ -1,6 +1,6 @@
 import mujoco
 
-m = mujoco.MjModel.from_xml_path("src/mjlab_rescuer/robot/rescuer/scene.xml")
+m = mujoco.MjModel.from_xml_path("src/mjlab_axeva/robot/axeva/scene.xml")
 d = mujoco.MjData(m)
 mujoco.mj_resetDataKeyframe(m, d, m.key("home").id)
 

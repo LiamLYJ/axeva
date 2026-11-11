@@ -1,7 +1,7 @@
 {
   "autodeskProduct": "Fusion360",
   "type": "script",
-  "author": "Rescuer project",
+  "author": "Axeva project",
   "description": {
     "": "Create the open AX650N DEMO PCB mount on printed part 04's rear bosses."
   },

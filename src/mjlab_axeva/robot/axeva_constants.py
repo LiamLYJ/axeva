@@ -1,4 +1,4 @@
-"""MicroDuck-shaped Rescuer with an HD-1910 actuator baseline."""
+"""MicroDuck-shaped Axeva with an HD-1910 actuator baseline."""
 
 from pathlib import Path
 
@@ -6,10 +6,10 @@ import mujoco
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.utils.spec_config import CollisionCfg
 
-from mjlab_rescuer.robot.feetech_bam import FeetechBamActuatorCfg
+from mjlab_axeva.robot.feetech_bam import FeetechBamActuatorCfg
 
 
-_ROBOT_DIR = Path(__file__).resolve().parent / "rescuer"
+_ROBOT_DIR = Path(__file__).resolve().parent / "axeva"
 _ROBOT_XML = _ROBOT_DIR / "robot.xml"
 _HD1910_PARAMS = _ROBOT_DIR / "1910_m6.json"
 
@@ -44,7 +44,7 @@ FOOT_COLLISIONS = CollisionCfg(
     friction={r"^(left|right)_foot_collision$": (1.0,)},
 )
 
-RESCUER_ROBOT_CFG = EntityCfg(
+AXEVA_ROBOT_CFG = EntityCfg(
     spec_fn=get_robot_spec,
     init_state=EntityCfg.InitialStateCfg(
         joint_pos=HOME_JOINT_POS,

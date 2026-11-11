@@ -22,7 +22,7 @@ from mjlab.envs import ManagerBasedRlEnv
 from mjlab.rl import RslRlVecEnvWrapper
 from mjlab.tasks.registry import load_env_cfg, load_rl_cfg, load_runner_cls
 
-TASK = "Mjlab-Velocity-Flat-Rescuer"
+TASK = "Mjlab-Velocity-Flat-Axeva"
 CMD = (0.2, 0.0, 0.0)
 
 

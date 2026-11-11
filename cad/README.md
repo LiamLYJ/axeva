@@ -1,4 +1,4 @@
-# Rescuer CAD workspace
+# Axeva CAD workspace
 
 This folder holds mechanical design references and Fusion exports for a rear
 backpack that carries the replacement development board. The intended mount is
@@ -8,7 +8,7 @@ locations must be checked against the assembled robot before manufacturing.
 ## Reference geometry
 
 - `reference/microduck_torso/`: copies of the six torso, shell, battery, and
-  support meshes used by `src/mjlab_rescuer/robot/rescuer/robot.xml`. The active
+  support meshes used by `src/mjlab_axeva/robot/axeva/robot.xml`. The active
   simulation meshes stay in `src/`; moving them would break the MJCF paths.
   These STL files are unitless and their coordinate values represent **meters**
   in the MJCF. When inserting one in Fusion, select **Meter** as the mesh unit.
@@ -21,15 +21,15 @@ locations must be checked against the assembled robot before manufacturing.
   current MJCF. The estimated transforms and source matches are recorded in
   `fusion/assembly_manifest.json`. The script also checks every assembled
   part's quantity against the 3MF print build.
-- `fusion/Rescuer_Printed_Assembly.f3d`: Fusion assembly reference made from
+- `fusion/Axeva_Printed_Assembly.f3d`: Fusion assembly reference made from
   those individual printed meshes. It is also saved in the Fusion cloud project
-  `Rescuer_Backpack`. Part 01 is printed twice and placed at the left/right
+  `Axeva_Backpack`. Part 01 is printed twice and placed at the left/right
   ankle bearings as a provisional bearing button; its 10 mm shaft matches the
   bearing bore. In the corrected assembly, part 05 is nearer the body and part
   04 is farther back, with part 04's larger-hole face exposed toward the rear.
   The original MJCF
   torso meshes are included as a hidden comparison group.
-- `src/mjlab_rescuer/robot/rescuer/robot.xml` includes printed part 05 as
+- `src/mjlab_axeva/robot/axeva/robot.xml` includes printed part 05 as
   `battery_backplate_preview` in the default-visible visual group 2. Its mesh
   is copied into the robot assets in meters. Its provisional pose matches the
   Fusion manifest.

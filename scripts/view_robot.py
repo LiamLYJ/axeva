@@ -1,4 +1,4 @@
-"""Inspect Rescuer's MJCF in its configured home pose without stepping physics."""
+"""Inspect Axeva's MJCF in its configured home pose without stepping physics."""
 
 import argparse
 import os
@@ -11,10 +11,10 @@ import mujoco
 from mjlab.tasks.registry import load_env_cfg
 
 
-TASK = "Mjlab-Velocity-Flat-Rescuer"
+TASK = "Mjlab-Velocity-Flat-Axeva"
 SCENE = (
     Path(__file__).resolve().parents[1]
-    / "src/mjlab_rescuer/robot/rescuer/scene.xml"
+    / "src/mjlab_axeva/robot/axeva/scene.xml"
 )
 
 
@@ -39,7 +39,7 @@ def main() -> None:
         data.qpos[model.jnt_qposadr[joint_id]] = values[0]
     mujoco.mj_forward(model, data)
     print(
-        f"Rescuer home pose: {model.nu} motors; root z={data.qpos[2]:.3f} m; "
+        f"Axeva home pose: {model.nu} motors; root z={data.qpos[2]:.3f} m; "
         f"foot sites z=({data.site('left_foot').xpos[2]:.3f}, "
         f"{data.site('right_foot').xpos[2]:.3f}) m"
     )

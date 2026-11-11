@@ -1,4 +1,4 @@
-<mujoco model="rescuer_scene">
+<mujoco model="axeva_scene">
   <!-- Standalone geometry preview. The voltage controller lives in mjlab/BAM. -->
   <include file="robot.xml"/>
   <worldbody>

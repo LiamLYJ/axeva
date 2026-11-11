@@ -1,5 +1,5 @@
 [project]
-name = "mjlab-rescuer"
+name = "mjlab-axeva"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -23,10 +23,10 @@ dependencies = [
 
 # mjlab imports every package registered under this group at startup
 # (mjlab/__init__.py::_import_registered_packages), which is how our tasks
-# reach `register_mjlab_task` in mjlab_rescuer.tasks — same mechanism as
+# reach `register_mjlab_task` in mjlab_axeva.tasks — same mechanism as
 # mjlab_microduck.
 [project.entry-points."mjlab.tasks"]
-mjlab_rescuer = "mjlab_rescuer.tasks"
+mjlab_axeva = "mjlab_axeva.tasks"
 
 [build-system]
 requires = ["uv_build>=0.12.17,<0.13.0"]

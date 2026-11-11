@@ -5,7 +5,7 @@ from pathlib import Path
 import mujoco
 
 
-SCENE = Path(__file__).resolve().parents[1] / "src/mjlab_rescuer/robot/rescuer/scene.xml"
+SCENE = Path(__file__).resolve().parents[1] / "src/mjlab_axeva/robot/axeva/scene.xml"
 KNEE_ANGLES = (0.3, 0.5, 0.7, 0.9)
 
 
