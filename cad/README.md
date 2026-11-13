@@ -33,25 +33,28 @@ locations must be checked against the assembled robot before manufacturing.
   `battery_backplate_preview` in the default-visible visual group 2. Its mesh
   is copied into the robot assets in meters. Its provisional pose matches the
   Fusion manifest.
-- The same XML includes an open PCB plate and board-size reference on the
-  trunk. The 160 g combined mass and 80/80 g inertia split remain provisional
-  until the printed mount and actual board are weighed.
+- The same XML includes the open PCB plate and board-size references on the
+  trunk. Its provisional mass and inertia follow the current assumptions in
+  [the Fusion design notes](fusion/README.md); the printed mount and assembled
+  electronics still need to be weighed.
 - The six copied MicroDuck meshes retain their upstream CC BY-NC-SA 4.0 terms;
   see the repository's `THIRD_PARTY_NOTICES.md`.
 
 ## Backpack design
 
 The board reference follows `AX650N_DEMO_V1_1.brd`: 100 × 136 mm with six
-Ø4.0 mm plated mounting holes. The open 102 × 75.8 × 3 mm PLA plate keeps its
-approximately 76.69 mm Fusion assembly height and has four nominal Ø2.8 mm
-blind pilot holes at PCB M3–M6. The existing M5/M6 posts keep their locations;
-the middle M3/M4 posts are added. The PCB reference is rotated 180° to match the
-physically checked M5/M6 placement. The user's M3×6 screws form threads
-directly in the PLA. Four separate M3 clearance holes
-still align to part 04's exposed larger bores. `BuildBackpack.py` checks that the
-bores face rearward before exporting. The printed assembly still needs a
-physical check of screw engagement, the occupied 2 mm holes, and connector
-clearance.
-The 160 g total mass remains a simulation estimate until the eventual mount
-and board are weighed. Mesh registration scores are not manufacturing
-tolerances.
+Ø4.0 mm plated mounting holes. The current design uses one 102 × 100 × 3 mm
+PLA mounting plate. Its AX650N M3/M4 posts end at local Z = 47 mm and use
+Ø2.9 mm blind pilots for the user's M3×6 screws to form threads in PLA.
+Two Ø4 mm through holes at local (±45, −33) mm align with the projections of
+PCB M1/M2 for the user's metal spacers. The separate M5/M6 upper bracket is
+removed.
+
+Three posts support ArduinoUnoQ. The lone post has a quarter-section relief
+over its upper 5 mm to clear the adjacent servo connector. Four separate
+M3 clearance holes still align with part 04's exposed larger bores.
+`BuildBackpack.py` checks that the bores face rearward before exporting.
+See [the Fusion design notes](fusion/README.md) for current dimensions,
+printing files, assembly orientation, and mass assumptions. Screw engagement,
+connector clearance, and the assembled mount still require physical checks;
+mesh registration scores are not manufacturing tolerances.

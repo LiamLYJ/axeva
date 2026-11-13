@@ -33,8 +33,12 @@ def main() -> None:
     assert abs(mass_g - layout["total_assembled_mass_g_provisional"]) < 1e-9
     assert abs(float(backpack.mass[0]) - mass_g / 1000) < 1e-9
     assert 0.02 < float(backpack.ipos[2]) < 0.04
-    # Both Fusion STL files use millimeters; MJCF must scale them to meters.
-    for name in ("backpack_box_visual", "backpack_upper_bracket_visual"):
+    assert mujoco.mj_name2id(
+        robot, mujoco.mjtObj.mjOBJ_GEOM, "backpack_upper_bracket_visual") == -1
+    assert mujoco.mj_name2id(
+        robot, mujoco.mjtObj.mjOBJ_MESH, "backpack_upper_bracket") == -1
+    # The Fusion STL uses millimeters; MJCF must scale it to meters.
+    for name in ("backpack_box_visual",):
         geom = robot.geom(name)
         mesh = robot.mesh(geom.dataid[0])
         vertices = robot.mesh_vert[
@@ -69,7 +73,7 @@ def main() -> None:
         assert all(abs(float(actual) - expected) < 1e-9 for actual, expected in
                    zip(geom.pos, (expected_x, expected_y, expected_z)))
     for name in ("battery_support_print_preview", "battery_backplate_preview",
-                 "backpack_box_visual", "backpack_upper_bracket_visual",
+                 "backpack_box_visual",
                  "backpack_board_envelope",
                  "backpack_unoq_envelope", "backpack_usb_a_envelope",
                  "backpack_usb_c_envelope"):
@@ -78,7 +82,7 @@ def main() -> None:
         assert geom.group[0] == 2
     for name in ("imu_ang_vel", "imu_lin_vel", "imu_accel"):
         robot.sensor(name)
-    print("Axeva MJCF OK: 14 joints, 14 motors, 2 feet, IMU, two scaled backpack meshes; "
+    print("Axeva MJCF OK: 14 joints, 14 motors, 2 feet, IMU, one scaled backpack mesh; "
           f"backpack {mass_g:g} g including UnoQ {layout['assumed_uno_mass_g']:g} g")
 
 
