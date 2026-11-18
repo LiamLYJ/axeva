@@ -10,6 +10,8 @@ exporting a mount if the printed part is flipped in Fusion.
 from __future__ import annotations
 
 import json
+import math
+import struct
 import traceback
 from pathlib import Path
 
@@ -25,6 +27,7 @@ SIM_OUTPUT = REPO / "src/mjlab_axeva/robot/axeva/assets/backpack_box.stl"
 UPPER_OUTPUT = REPO / "cad/fusion/backpack/Axeva_Upper_Bracket.stl"
 SIM_UPPER_OUTPUT = REPO / "src/mjlab_axeva/robot/axeva/assets/backpack_upper_bracket.stl"
 ARCHIVE = REPO / "cad/fusion/Axeva_Printed_Assembly.f3d"
+VALIDATION = REPO / "cad/fusion/backpack/validation.json"
 OLD_BOX_NAME = "Backpack box - 120x140 board - M2x6"
 INTERIM_MOUNT_NAME = "Open PCB mount - AX650N DEMO - M2x6"
 MOUNT_NAME = "Open PCB mount - AX650N DEMO - M3x6"
@@ -184,10 +187,42 @@ def uno_hole_xy(layout: dict, hole: list[float]) -> tuple[float, float]:
             2 * layout["uno_pair_mid_y"] - center[1] + offset[1] + hole[1])
 
 
+def lower_plate_x_ranges(layout: dict) -> list[tuple[float, float]]:
+    """The two edge strips move rearward; the middle stays on the battery plane."""
+    half = layout["mount_plate_width"] / 2
+    width = layout["lower_plate_side_width"]
+    return [(-half, -half + width), (half - width, half)]
+
+
 def check_layout(layout: dict) -> None:
     """Reject unsupported print bounds and overlapping mounting features."""
     plate_bottom = layout["mount_plate_center_y"] - layout["mount_plate_height"] / 2
     plate_top = layout["mount_plate_center_y"] + layout["mount_plate_height"] / 2
+    step_y = plate_bottom + layout["lower_plate_height"]
+    if not 0 < layout["lower_plate_height"] < layout["mount_plate_height"]:
+        raise ValueError("Lower step height must lie inside the plate outline")
+    if not 0 < layout["lower_plate_rear_offset"] < (
+            layout["board_support_height"] - layout["mount_plate_thickness"]):
+        raise ValueError("Lower plate must stay in front of the AX650N PCB")
+    if not 8 <= layout["lower_plate_side_width"] < layout["mount_plate_width"] / 2:
+        raise ValueError("Rear-offset edge strips must leave a central fixed plate")
+    if layout["lower_plate_web_height"] < layout["mount_plate_thickness"]:
+        raise ValueError("Step webs must be at least as thick as the plate")
+    if layout["step_screw_access_radius"] - layout["mount_clearance_diameter"] / 2 < 3:
+        raise ValueError("Battery screw access must leave a 3 mm radial margin")
+    for index, (x0, x1) in enumerate(lower_plate_x_ranges(layout)):
+        if not -layout["mount_plate_width"] / 2 <= x0 < x1 <= layout["mount_plate_width"] / 2:
+            raise ValueError("Step web is outside the plate width")
+        if x1 - x0 < 8:
+            raise ValueError("Step webs need at least 8 mm of lateral width")
+        if index and x0 <= lower_plate_x_ranges(layout)[index - 1][1]:
+            raise ValueError("Step web ranges must be separate and ordered")
+        for part_x, part_z in layout["part04_mount_holes_xz"]:
+            hx, hy = -part_x, layout["mount_origin_part04_xyz"][2] - part_z
+            dx = max(x0 - hx, 0, hx - x1)
+            dy = max(step_y - hy, 0, hy - step_y - layout["lower_plate_web_height"])
+            if dx * dx + dy * dy < layout["step_screw_access_radius"] ** 2:
+                raise ValueError("Step web obstructs a battery screw access area")
     if layout["mount_plate_height"] > layout["max_print_height_mm"]:
         raise ValueError("Mount plate exceeds the 100 mm print-height limit")
     if layout["board_support_pilot_depth"] >= layout["board_support_height"]:
@@ -225,6 +260,8 @@ def check_layout(layout: dict) -> None:
                 or not 0 <= inboard_distance <= 20):
             raise ValueError(f"{item['name']} envelope is not at the PCB USB edge")
     for name, x, y, radius in posts:
+        if y - radius < step_y + layout["lower_plate_web_height"]:
+            raise ValueError(f"{name} overlaps the lower plate step")
         if abs(x) + radius > layout["mount_plate_width"] / 2 or not (
                 plate_bottom + radius <= y <= plate_top - radius):
             raise ValueError(f"{name} support exceeds the plate outline")
@@ -247,6 +284,11 @@ def check_layout(layout: dict) -> None:
     for hole in through_holes:
         x, y = board_hole_xy(layout, hole)
         radius = hole["pcb_hole_diameter"] / 2
+        if not any(x0 + radius + 2 <= x <= x1 - radius - 2
+                   for x0, x1 in lower_plate_x_ranges(layout)):
+            raise ValueError(f"{hole['name']} must lie inside a rear-offset side strip")
+        if y + radius + 2 > step_y:
+            raise ValueError(f"{hole['name']} needs 2 mm wall below the step")
         if (abs(x) + radius + 2 > layout["mount_plate_width"] / 2
                 or not plate_bottom + radius + 2 <= y <= plate_top - radius - 2):
             raise ValueError(f"{hole['name']} through-hole lacks a 2 mm edge wall")
@@ -271,13 +313,40 @@ def offset_plane(component: adsk.fusion.Component, height: float):
 def create_mount_plate(component: adsk.fusion.Component,
                        layout: dict) -> adsk.fusion.BRepBody:
     board_holes = selected_board_holes(layout)
+    half_width = layout["mount_plate_width"] / 2
+    plate_bottom = layout["mount_plate_center_y"] - layout["mount_plate_height"] / 2
+    plate_top = layout["mount_plate_center_y"] + layout["mount_plate_height"] / 2
+    step_y = plate_bottom + layout["lower_plate_height"]
+    rear_offset = layout["lower_plate_rear_offset"]
+    thickness = layout["mount_plate_thickness"]
     base_sketch = component.sketches.add(component.xYConstructionPlane)
-    base_sketch.name = "Open center plate; board edges stay unobstructed"
-    rectangle(base_sketch, layout["mount_plate_width"],
-              layout["mount_plate_height"], layout["mount_plate_center_y"])
-    extrude(component, base_sketch.profiles.item(0),
-            layout["mount_plate_thickness"],
+    base_sketch.name = f"Upper mounting plate above the {layout['lower_plate_height']:g} mm leg-clearance step"
+    rect_bounds(base_sketch, [-half_width, half_width], [step_y, plate_top])
+    extrude(component, base_sketch.profiles.item(0), thickness,
             adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+
+    # Restore the central lower portion to the original battery mounting plane.
+    # It also preserves the original screw seats without a rearward central wall.
+    inner_x = half_width - layout["lower_plate_side_width"]
+    middle = component.sketches.add(component.xYConstructionPlane)
+    middle.name = "Central 52 mm stays on the original mounting plane"
+    rect_bounds(middle, [-inner_x, inner_x], [plate_bottom, step_y])
+    extrude(component, middle.profiles.item(0), thickness,
+            adsk.fusion.FeatureOperations.JoinFeatureOperation)
+
+    webs = component.sketches.add(component.xYConstructionPlane)
+    webs.name = "Two continuous 25 mm side steps; center stays clear"
+    for x_bounds in lower_plate_x_ranges(layout):
+        rect_bounds(webs, x_bounds, [step_y, step_y + layout["lower_plate_web_height"]])
+    extrude(component, all_profiles(webs), rear_offset + thickness,
+            adsk.fusion.FeatureOperations.JoinFeatureOperation)
+
+    lower = component.sketches.add(offset_plane(component, rear_offset))
+    lower.name = f"Left and right 25 x {layout['lower_plate_height']:g} mm strips shifted 16 mm rearward"
+    for x_bounds in lower_plate_x_ranges(layout):
+        rect_bounds(lower, x_bounds, [plate_bottom, step_y])
+    extrude(component, all_profiles(lower), thickness,
+            adsk.fusion.FeatureOperations.JoinFeatureOperation)
 
     supports = component.sketches.add(component.xYConstructionPlane)
     supports.name = "Two reinforced AX650N M3-M4 posts"
@@ -366,8 +435,9 @@ def create_mount_plate(component: adsk.fusion.Component,
     extrude(component, hole_profiles, layout["mount_plate_thickness"],
             adsk.fusion.FeatureOperations.CutFeatureOperation)
 
-    projected = component.sketches.add(component.xYConstructionPlane)
-    projected.name = "AX650N M1-M2 projected through holes for metal standoffs"
+    projected = component.sketches.add(
+        offset_plane(component, layout["lower_plate_rear_offset"]))
+    projected.name = "AX650N M1-M2 through holes on the 16 mm rear-offset plate"
     for hole in layout["board_mount_holes"]:
         if hole.get("plate_through", False):
             x, y = board_hole_xy(layout, hole)
@@ -379,6 +449,8 @@ def create_mount_plate(component: adsk.fusion.Component,
     if component.bRepBodies.count != 1:
         raise RuntimeError(f"Expected one printable mount, got {component.bRepBodies.count}")
     body = component.bRepBodies.item(0)
+    if not body.isSolid:
+        raise RuntimeError("Mounting plate must be a closed solid before export")
     body.name = "Open PCB mounting plate - print this body"
     return body
 
@@ -497,9 +569,56 @@ def create_uno_reference(component: adsk.fusion.Component, layout: dict) -> None
     pcb.bRepBodies.item(0).name = "UnoQ V1.1 board outline - reference only"
 
 
+def export_print_mesh(body: adsk.fusion.BRepBody, manager,
+                      outputs: tuple[Path, ...]) -> str:
+    """Export local millimeter geometry; fall back to Fusion's own tessellator."""
+    output = outputs[0]
+    options = manager.createSTLExportOptions(body, str(output))
+    options.sendToPrintUtility = False
+    options.isBinaryFormat = True
+    options.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+    method = "Fusion STL exporter"
+    try:
+        if not manager.execute(options):
+            raise RuntimeError(f"Could not export {output}")
+    except RuntimeError as error:
+        if "InternalValidationError" not in str(error):
+            raise
+        # Some Fusion releases reject a valid native body in the STL exporter.
+        # The supported mesh calculator still tessellates that same CAD solid.
+        calculator = body.meshManager.createMeshCalculator()
+        calculator.setQuality(adsk.fusion.TriangleMeshQualityOptions.HighQualityTriangleMesh)
+        calculator.surfaceTolerance = mm(0.01)
+        mesh = calculator.calculate()
+        if not mesh or mesh.triangleCount <= 0:
+            raise RuntimeError("Fusion could not tessellate the mounting plate") from error
+        coords = mesh.nodeCoordinatesAsDouble
+        indices = mesh.nodeIndices
+        data = bytearray(b"Axeva mounting plate; millimeters; Fusion tessellation".ljust(80, b" "))
+        data.extend(struct.pack("<I", mesh.triangleCount))
+        for index in range(0, len(indices), 3):
+            vertices = [[coords[3 * node + axis] * 10 for axis in range(3)]
+                        for node in indices[index:index + 3]]
+            u = [vertices[1][axis] - vertices[0][axis] for axis in range(3)]
+            v = [vertices[2][axis] - vertices[0][axis] for axis in range(3)]
+            normal = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]]
+            length = math.sqrt(sum(value * value for value in normal))
+            if length <= 1e-12:
+                raise RuntimeError("Fusion tessellation contains a degenerate triangle")
+            normal = [value / length for value in normal]
+            data.extend(struct.pack("<12fH", *normal, *vertices[0], *vertices[1], *vertices[2], 0))
+        output.write_bytes(data)
+        method = "Fusion mesh calculator; 0.01 mm surface tolerance"
+    data = output.read_bytes()
+    for copy in outputs[1:]:
+        copy.write_bytes(data)
+    return method
+
+
 def run(context) -> None:
     ui = None
     mount_occ = None
+    replaced_previous = False
     try:
         app = adsk.core.Application.get()
         ui = app.userInterface
@@ -536,6 +655,39 @@ def run(context) -> None:
                 or abs(body.volume - mount_volume) > 1e-8):
             raise RuntimeError("Child component features changed the mounting plate")
 
+        bounds = body.boundingBox
+        cylinders = []
+        for face in body.faces:
+            cylinder = adsk.core.Cylinder.cast(face.geometry)
+            if cylinder:
+                cylinders.append({
+                    "radius_mm": cylinder.radius * 10,
+                    "origin_mm": [v * 10 for v in cylinder.origin.asArray()],
+                    "axis": list(cylinder.axis.asArray()),
+                    "bounds_mm": [[v * 10 for v in face.boundingBox.minPoint.asArray()],
+                                  [v * 10 for v in face.boundingBox.maxPoint.asArray()]],
+                })
+        validation = {
+            "document": doc.name,
+            "body_count": mount_occ.component.bRepBodies.count,
+            "is_solid": body.isSolid,
+            "volume_mm3": body.volume * 1000,
+            "bounds_mm": [[v * 10 for v in bounds.minPoint.asArray()],
+                          [v * 10 for v in bounds.maxPoint.asArray()]],
+            "mount_transform_mm": pose,
+            "lower_plate_height_mm": layout["lower_plate_height"],
+            "lower_plate_rear_offset_mm": layout["lower_plate_rear_offset"],
+            "lower_plate_side_width_mm": layout["lower_plate_side_width"],
+            "rear_offset_x_ranges_mm": lower_plate_x_ranges(layout),
+            "central_fixed_width_mm": layout["mount_plate_width"] - 2 * layout["lower_plate_side_width"],
+            "cylindrical_faces": cylinders,
+        }
+
+        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+        manager = design.exportManager
+        body = mount_occ.component.bRepBodies.item(0)
+        validation["stl_export_method"] = export_print_mesh(
+            body, manager, (OUTPUT, SIM_OUTPUT))
         for old in list(root.occurrences):
             if old != mount_occ and old.component.name in (
                     OLD_BOX_NAME, INTERIM_MOUNT_NAME, MOUNT_NAME,
@@ -543,18 +695,10 @@ def run(context) -> None:
                 if not old.deleteMe():
                     raise RuntimeError("Could not replace the previous backpack geometry")
         mount_occ.component.name = DUAL_MOUNT_NAME
+        replaced_previous = True
 
-        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-        manager = design.exportManager
-        for output in (OUTPUT, SIM_OUTPUT):
-            options = manager.createSTLExportOptions(body, str(output))
-            options.sendToPrintUtility = False
-            options.isBinaryFormat = True
-            options.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
-            if not manager.execute(options):
-                raise RuntimeError(f"Could not export {output}")
         if not doc.save(
-                "Remove upper bracket; extend plate 5 mm and add projected M1-M2 holes"):
+                f"Raise the two rear-offset side regions to {layout['lower_plate_height']:g} mm from the bottom"):
             raise RuntimeError("Could not save the Fusion cloud design")
         archive = manager.createFusionArchiveExportOptions(str(ARCHIVE))
         if not manager.execute(archive):
@@ -562,18 +706,20 @@ def run(context) -> None:
         # Remove obsolete generated parts only after the replacement is saved.
         for obsolete in (UPPER_OUTPUT, SIM_UPPER_OUTPUT):
             obsolete.unlink(missing_ok=True)
+        VALIDATION.write_text(json.dumps(validation, indent=2) + "\n")
         app.activeViewport.fit()
         ui.messageBox(
             f"AX650N support height: {layout['board_support_height']:g} mm.\n"
             f"UnoQ single-hole post: lower-left quarter relief "
             f"{layout['uno_capacitor_relief_depth']:g} mm deep.\n"
             "The relief opens one quarter of the M3 pilot wall.\n"
-            "M5-M6 upper support removed. Plate: 102 x 100 mm.\n"
-            "M1-M2: 4 mm through holes at (+/-45, -33) mm.\n"
+            f"Bottom {layout['lower_plate_height']:g} mm: left/right 25 mm strips move rearward 16 mm.\n"
+            "Central 52 mm stays at its original mounting plane.\n"
+            "M1-M2: 4 mm through holes; new seat Z=19 mm, PCB Z=47 mm.\n"
             "One print STL, MJCF mesh, Fusion cloud design and F3D saved."
         )
     except Exception:
-        if mount_occ is not None:
+        if mount_occ is not None and not replaced_previous:
             try:
                 mount_occ.deleteMe()
             except Exception:

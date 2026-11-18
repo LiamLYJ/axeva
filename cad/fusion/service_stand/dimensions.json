@@ -1,0 +1,180 @@
+{
+  "units": "mm",
+  "assembly_origin": [
+    -42.5,
+    0.0,
+    -125.21107339536054
+  ],
+  "floor_z": -125.21107339536054,
+  "sole_clearances": [
+    20.75554520602803,
+    20.0
+  ],
+  "bearing_surface_z": -39.32,
+  "bearing_height_from_floor": 85.89107339536054,
+  "cradle_floor_z": -48.5,
+  "base_thickness": 6,
+  "outer_size": [
+    165,
+    172,
+    99.71107339536054
+  ],
+  "body_count": 1,
+  "solid_volume_mm3": 171399.29940281183,
+  "boxes": [
+    {
+      "name": "Rear base - 6 mm",
+      "min": [
+        -125,
+        -86,
+        -125.21107339536054
+      ],
+      "max": [
+        -65,
+        86,
+        -119.21107339536054
+      ]
+    },
+    {
+      "name": "Left floor runner",
+      "min": [
+        -65,
+        72,
+        -125.21107339536054
+      ],
+      "max": [
+        40,
+        86,
+        -119.21107339536054
+      ]
+    },
+    {
+      "name": "Right floor runner",
+      "min": [
+        -65,
+        -86,
+        -125.21107339536054
+      ],
+      "max": [
+        40,
+        -72,
+        -119.21107339536054
+      ]
+    },
+    {
+      "name": "Front base tie - closed frame",
+      "min": [
+        32,
+        -72,
+        -125.21107339536054
+      ],
+      "max": [
+        40,
+        72,
+        -119.21107339536054
+      ]
+    },
+    {
+      "name": "Rear column - 16 x 32 mm",
+      "min": [
+        -110,
+        -16,
+        -119.21107339536054
+      ],
+      "max": [
+        -94,
+        16,
+        -50
+      ]
+    },
+    {
+      "name": "Cantilever arm - 11.5 mm",
+      "min": [
+        -105,
+        -14,
+        -60
+      ],
+      "max": [
+        -11,
+        14,
+        -48.5
+      ]
+    },
+    {
+      "name": "Battery bearing pad",
+      "min": [
+        -41,
+        -14,
+        -48.5
+      ],
+      "max": [
+        -30,
+        14,
+        -39.32
+      ]
+    },
+    {
+      "name": "Front pitch stop",
+      "min": [
+        -14,
+        -14,
+        -48.5
+      ],
+      "max": [
+        -11,
+        14,
+        -25.5
+      ]
+    },
+    {
+      "name": "Rear pitch stop - plate clearance",
+      "min": [
+        -51,
+        -14,
+        -48.5
+      ],
+      "max": [
+        -47.8,
+        14,
+        -25.5
+      ]
+    }
+  ],
+  "gusset": {
+    "xz_vertices": [
+      [
+        -94,
+        -119.21107339536054
+      ],
+      [
+        -94,
+        -60
+      ],
+      [
+        -40,
+        -60
+      ]
+    ],
+    "y_range": [
+      -5,
+      5
+    ]
+  },
+  "cuts": [
+    {
+      "name": "Tie-down hole - 6 x 3 mm",
+      "min": [
+        -39,
+        -15,
+        -46.5
+      ],
+      "max": [
+        -33,
+        15,
+        -43.5
+      ]
+    }
+  ],
+  "scope": "CAD and print only; not part of the training robot",
+  "fit_status": "Nominal CAD fit only; physical trial fit required"
+}

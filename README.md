@@ -6,7 +6,7 @@ uses mjlab, RSL-RL and a BAM M6 model for the Feetech HD-1910 servos.
 
 ```bash
 uv sync --frozen
-uv run --frozen python scripts/check_model.py
+uv run --frozen python scripts/check_model.py --training-scene
 uv run --frozen python scripts/view_robot.py  # desktop GUI, static home pose
 uv run --frozen list-envs
 uv run --frozen train Mjlab-Velocity-Flat-Axeva --env.scene.num-envs 4096
@@ -14,6 +14,23 @@ uv run --frozen train Mjlab-Velocity-Flat-Axeva --env.scene.num-envs 4096
 
 On macOS, `view_robot.py` automatically restarts under the virtual environment's
 `mjpython` when opening the viewer.
+
+The registered train/play tasks load `src/mjlab_axeva/robot/axeva/robot.xml`
+and its `assets/backpack_box.stl` directly. The current plate shifts the outer
+25 mm strips of its bottom 20 mm rearward by 16 mm, keeping the central 52 mm
+in the original plane. The provisional backpack mass is 163.81 g: 53.81 g
+printed mount, 80 g AX650N and 30 g UnoQ, with COM and inertia recomputed from
+the revised mesh. RX DPHY, USB devices and metal spacers still need weighing.
+`check_model.py --training-scene` checks CAD/runtime STL identity and compiles
+both registered scenes on CPU to verify the loaded mesh, pose and inertia;
+it does not run PPO or test a trained policy. Existing running processes must
+be restarted to load the revised model.
+
+Backpack/PCB geometries currently provide visuals and explicit body inertia.
+The task collision filter enables only the two foot collision geometries,
+so the self-collision reward does not detect leg-to-backpack interference.
+The mechanical clearance change alone does not teach the policy to avoid
+this contact; dedicated collision proxies are still needed for that behavior.
 
 The first policy controls joint position residuals around the STAND2 pose and
 tracks a body twist command `(vx, vy, wz)` on flat ground. Its actor input is
@@ -27,8 +44,9 @@ verify every joint zero, sign, limit, firmware gain, voltage and IMU frame.
 The standalone `scene.xml` is a geometry preview; its motors require a
 controller and will not hold a standing pose by themselves.
 
-`scripts/play.py`, `scripts/leg_lift.py` and `scripts/foot_workspace.py` are
-legacy four-leg examples and do not apply to this robot. Use mjlab's `play`
-command for a trained Axeva policy.
+Use mjlab's `play` command for a trained Axeva policy.
 
 Source and license details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Hardware/model joint mapping and offline kinematics:
+[hardware/README.md](hardware/README.md). Taught hardware poses are maintained only in the firmware repository and do not replace STAND2 or calibrate model joint angles.
