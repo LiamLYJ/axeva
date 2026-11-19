@@ -11,6 +11,11 @@
   "mount_plate_height": 100.0,
   "mount_plate_center_y": 7.0,
   "mount_plate_thickness": 3.0,
+  "lower_plate_height": 20.0,
+  "lower_plate_rear_offset": 16.0,
+  "lower_plate_web_height": 4.0,
+  "lower_plate_side_width": 25.0,
+  "step_screw_access_radius": 5.0,
   "board_support_height": 47.0,
   "board_support_pilot_depth": 5.0,
   "max_print_height_mm": 100.0,
@@ -58,12 +63,12 @@
   "mount_clearance_diameter": 3.3,
   "mount_screw": "M3x6 self-tapping in PLA",
   "mount_origin_part04_xyz": [0.0, -14.0, 7.0],
-  "total_assembled_mass_g_provisional": 160.712487206,
-  "assumed_printed_parts_mass_g": 50.712487206,
+  "total_assembled_mass_g_provisional": 163.810369402515,
+  "assumed_printed_parts_mass_g": 53.810369402515,
   "assumed_printed_density_g_per_mm3": 0.0009560556958946904,
-  "printed_mass_estimate_note": "Preserve the previous effective density: 80 g / (52941.94913176 + 30735.18426488) mm3. Apply it to the single-plate STL volume after removing the upper support. This is an unweighed print/infill estimate, not solid PLA density.",
+  "printed_mass_estimate_note": "Preserve the previous effective density: 80 g / (52941.94913176 + 30735.18426488) mm3. Apply it to the single-plate STL volume after offsetting only the two 25 mm lower side strips rearward 16 mm. This is an unweighed print/infill estimate, not solid PLA density.",
   "assumed_board_mass_g": 80.0,
   "assumed_uno_mass_g": 30.0,
   "print_material": "PLA",
-  "note": "Single mounting plate: lower edge extended 5 mm to Y=-43, top edge stays Y=57. The complete M5-M6 upper support and its plate anchor bosses are removed. Projected M1-M2 holes at (+/-45,-33) are 4 mm through-holes for user-supplied metal standoffs. Printed M3-M4 posts remain 47 mm high; UnoQ keeps its height and 5 mm lower-left quarter relief in the single-hole post. All PLA M3 pilots remain 2.9 mm. Lower camera cradle is absent. UnoQ provisional mass is 30 g; RX DPHY, USB devices and new metal standoffs remain excluded pending weighing."
+  "note": "Single mounting plate: lower edge extended 5 mm to Y=-43, top edge stays Y=57. The complete M5-M6 upper support and its plate anchor bosses are removed. Projected M1-M2 holes at (+/-45,-33) are 4 mm through-holes for user-supplied metal standoffs. Printed M3-M4 posts remain 47 mm high; UnoQ keeps its height and 5 mm lower-left quarter relief in the single-hole post. All PLA M3 pilots remain 2.9 mm. Lower camera cradle is absent. UnoQ provisional mass is 30 g; RX DPHY, USB devices and new metal standoffs remain excluded pending weighing. Only the left and right 25 mm-wide portions of the bottom 20 mm (X=-51..-26 and 26..51, Y=-43..-23) are offset rearward 16 mm (Z=16..19). The central 52 mm remains at the original Z=0..3 plane. The upper edge of each connecting step is Y=-19 mm, leaving 3.5835 mm to the lowest UnoQ post root. Each side has one continuous 25 mm-wide, 4 mm-high connecting step; the previous three-web center gap and separate screw-seat pads are removed. M1/M2 remain at (+/-45,-33), diameter 4 mm, with 28 mm nominal spacer seating distance to AX650N. Printing Z=0 down requires support beneath the two rear-offset side strips."
 }

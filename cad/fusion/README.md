@@ -22,27 +22,43 @@ only those two mesh occurrences. Their new local transforms are saved with the
 cloud design; a root-context transform override alone did not survive reopen.
 
 `BuildBackpack` exports one PLA print part, `Axeva_Backpack_Box.stl`.
-The plate is 102 × 100 × 3 mm: local X = −51–51 mm, Y = −43–57 mm,
-and Z = 0–3 mm. Its lower edge extends 5 mm beyond the preceding design;
-the upper edge and existing mounting coordinates remain in place. AX650N
-M3/M4 posts at local (±36, +46) mm end at Z = 47 mm and use Ø2.9 × 5 mm
-blind pilots for M3×6 screws. The 1.6 mm PCB leaves about 4.4 mm screw
-engagement. The complete printable part's bounding box is 102 × 100 × 47 mm.
+The plate outline remains 102 × 100 mm: local X = −51–51 mm and
+Y = −43–57 mm. In the bottom 20 mm (Y = −43–−23 mm), only the two
+25 mm-wide side strips are shifted 16 mm rearward. Their local bounds are
+X = −51–−26 mm and +26–+51 mm, Z = 16–19 mm. The central 52 mm,
+X = −26–+26 mm, remains at its original Z = 0–3 mm mounting plane.
+Local +Z points toward the robot's rear; no section moves vertically upward.
 
-Two Ø4 mm through holes at local (±45, −33) mm align with the AX650N
-M1/M2 projections for the user's metal spacers. Each hole leaves 4 mm of
-material to its nearest side edge and 8 mm to the lower edge. The nominal
-spacer seat-to-seat distance is 44 mm, from the plate surface at Z = 3 mm
-to the AX650N underside at Z = 47 mm. Account for the actual RX DPHY
-stack, nuts, washers, and spacer seating when choosing the final hardware.
+Each side strip connects to the upper plate with one continuous 25 mm-wide
+step occupying Y = −23–−19 mm, Z = 0–19 mm. The former three separated
+webs, central rearward bridge, and separate screw-seat pads are removed.
+The step ends 3.5835 mm below the lowest UnoQ post root.
+The fixed center plate retains the battery screw seats and access space;
+the near-step screw at X = −19.056 mm remains 6.944 mm from the nearest
+side step, leaving 1.944 mm beyond its 5 mm access radius.
+
+AX650N M3/M4 posts at local (±36, +46) mm still end at Z = 47 mm and
+use Ø2.9 × 5 mm blind pilots for M3×6 screws. UnoQ's placement, three
+posts and capacitor relief also remain unchanged. The complete printable
+part's bounding box is still 102 × 100 × 47 mm.
+
+Two Ø4 mm through holes at local (±45, −33) mm remain aligned with the
+AX650N M1/M2 projections, now passing through Z = 16–19 mm. Each hole
+leaves 4 mm to its nearest side edge and 8 mm to the lower edge. The nominal
+spacer seat-to-seat distance decreases from 44 mm to **28 mm**, between
+the shifted plate surface at Z = 19 mm and AX650N underside at Z = 47 mm.
+Account for the actual RX DPHY stack, nuts, washers, and spacer seating when
+choosing the final hardware. The cloud revision for this change is
+`Axeva_Backpack / Axeva_Printed_Assembly_Leg_Clearance`.
 
 The entire separate M5/M6 upper bracket, including its printing foot,
 risers, rails, and the two mounting-plate anchor bosses, is removed.
 This removes the bracket structure obstructing the UnoQ H2 header;
 actual plug and cable insertion clearance still requires a physical check.
 The former lower-edge cradle group also remains absent to leave space for
-the camera sensor. Print the mounting plate with its flat local Z = 0 face
-on the bed and its posts facing upward.
+the camera sensor. With local Z = 0 on the print bed and the posts upward, the rear-offset
+side strips are overhangs: enable slicer supports beneath them and inspect
+the slice preview. The model remains one connected printable part.
 
 `BuildBackpack` restricts each extrude cut to bodies in its own component.
 It also checks that building the child components does not change the parent
@@ -115,21 +131,42 @@ The actual printed pilot fit, RX DPHY/UnoQ connector clearance, screw access,
 moving-head clearance, and assembled stiffness still require physical checks.
 `robot.xml` scales the mounting-plate STL by 0.001. Its combined backpack
 inertia is calculated from that print mesh, the AX650N box, and the UnoQ box.
-The remaining print mesh has volume 53043.44445994 mm³. Its provisional
-50.712487206 g estimate preserves the previous effective print density:
+The remaining print mesh has volume 56283.71823271 mm³. Its provisional
+53.810369403 g estimate preserves the previous effective print density:
 80 g / (52941.94913176 + 30735.18426488) mm³ =
 0.0009560556958946904 g/mm³. This is an estimate carried forward from the
 previous two-part mass budget, not a measured PLA material density.
 With 80 g for AX650N and the user-assumed 30 g for UnoQ, the combined
-provisional mass is 160.712487206 g.
+provisional mass is 163.810369403 g.
 UnoQ is approximated as a uniform 68.582 × 53.343 × 1.6203 mm box centered
 at local (0, 10.1324, 17.18985) mm. Its mass is included once in the existing
 `backpack` inertial, using mass-weighted COM and the parallel-axis theorem;
 the visual envelope does not add another 30 g. The combined COM is now
-(−0.472264173, 23.350875877, 30.164525879) mm in the backpack frame,
-with inertia recomputed for the single-plate geometry and board masses.
+(-0.464315879, 22.525676576, 30.077484719) mm in the backpack frame,
+with inertia recomputed for the 20 mm-high side-stepped regions and board masses.
+Raising the step from 15 to 20 mm preserves the solid volume and mass; it changes
+the center of mass and inertia because more of the lower plate lies rearward.
 `layout.json` records all three mass assumptions, and
-`uv run --frozen python scripts/check_model.py` verifies their sum against
-the compiled MJCF. CAD/STL export alone does not recalculate XML inertia.
+`uv run --frozen python scripts/check_model.py --training-scene` verifies their sum
+against the compiled MJCF and checks both registered train/play scenes against
+the same backpack mesh, pose and inertia. CAD/STL export alone does not recalculate XML inertia.
 Unmeasured metal spacers, RX DPHY, and USB device masses remain excluded;
 weigh the assembled stack before treating training dynamics as hardware-matched.
+
+`backpack/validation.json` records the native solid bounds, cylinder locations,
+and export method. If Fusion raises an internal STL-export validation error,
+`BuildBackpack` uses Fusion's own mesh calculator at 0.01 mm surface tolerance
+and writes a millimeter STL; the CAD and simulation copies are identical.
+
+The 2026-11-18 side-strip change is a dimensioned clearance revision, not a
+full-range clearance pass. The preceding full-width step was checked as follows;
+this narrower revision has not had a new full motion sweep. A targeted recheck
+of both the earlier 15 mm-high side-only STL and the current 20 mm-high
+revision at the two 30° hip / 20° knee rearward poses found
+lower-strip/lower-leg triangle crossings on both sides. Offline triangle intersection checks still found
+lower-strip/lower-leg surface crossings at left hip_pitch=+30°, knee=−20°
+and right hip_pitch=−30°, knee=+20°; other joints were neutral. A left
+hip_pitch=+40°, knee=0° sample also crossed. These use the current MJCF visual
+meshes and model joint coordinates, not calibrated hardware encoder angles.
+Do not infer full backward-leg clearance from the static Fusion assembly;
+review the intended working poses and physical geometry before final printing.

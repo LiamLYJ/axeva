@@ -1,0 +1,8 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "author": "Axeva project",
+  "description": {"": "Measure the active assembly and build a print-only battery support stand."},
+  "supportedOS": "mac|windows",
+  "editEnabled": true
+}

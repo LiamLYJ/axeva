@@ -1,1 +1,1 @@
-"""Axeva robot model and mjlab configuration."""
+"""Axeva robot model, geometry, and mjlab configuration."""

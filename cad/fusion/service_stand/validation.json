@@ -1,0 +1,106 @@
+{
+  "neutral": {},
+  "sweep": {
+    "left_hip_yaw": {
+      "arm": [
+        -25.0,
+        "leg:leg"
+      ],
+      "pad": [
+        -25.0,
+        "leg:leg"
+      ]
+    },
+    "left_hip_roll": {},
+    "left_hip_pitch": {},
+    "left_knee": {},
+    "left_ankle": {},
+    "right_hip_yaw": {
+      "arm": [
+        25.0,
+        "leg_2:leg"
+      ],
+      "pad": [
+        25.0,
+        "leg_2:leg"
+      ]
+    },
+    "right_hip_roll": {},
+    "right_hip_pitch": {},
+    "right_knee": {},
+    "right_ankle": {}
+  },
+  "gusset_vertices_mm": [
+    [
+      -94.0,
+      -5.0,
+      -119.211
+    ],
+    [
+      -94.0,
+      -5.0,
+      -60.0
+    ],
+    [
+      -40.0,
+      -5.0,
+      -60.0
+    ],
+    [
+      -94.0,
+      5.0,
+      -119.211
+    ],
+    [
+      -94.0,
+      5.0,
+      -60.0
+    ],
+    [
+      -40.0,
+      5.0,
+      -60.0
+    ]
+  ],
+  "samples": {
+    "seed": 20261116,
+    "count": 500,
+    "hits": []
+  },
+  "sample_joint_ranges_deg": {
+    "hip_yaw": [
+      -10,
+      10
+    ],
+    "hip_roll": [
+      -10,
+      10
+    ],
+    "hip_pitch": [
+      -20,
+      20
+    ],
+    "knee": [
+      -20,
+      20
+    ],
+    "ankle": [
+      -20,
+      20
+    ]
+  },
+  "method": "Triangle separating-axis intersection against construction boxes and exact convex triangular gusset",
+  "scope": "Reference-model visual leg surfaces; finite pose sampling excludes cables, contact forces and strength testing",
+  "stl": {
+    "sha256": "6c77746e03d8ab99ac40e352fe485a11bdcee4e054ca24ff79d34a4c6f636464",
+    "watertight": true,
+    "winding_consistent": true,
+    "connected_components": 1,
+    "size_mm": [
+      165,
+      172,
+      99.71107482910156
+    ],
+    "volume_mm3": 171399.3004875183
+  }
+}
