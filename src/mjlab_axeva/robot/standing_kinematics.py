@@ -13,6 +13,9 @@ import numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
+# The solver's entire variable space: only these six sagittal joints may move.
+# Yaw, roll, neck/head and the trunk stay frozen, which is what keeps this a
+# standing (feet-planted) kinematics and not a gait or whole-body IK.
 SAGITTAL_JOINTS = tuple(
     f"{side}_{joint}"
     for side in ("left", "right")
@@ -46,22 +49,31 @@ def fixed_feet_height_path(
         raise ValueError("trunk quaternion must already be normalized")
     joints = [model.joint(name).id for name in SAGITTAL_JOINTS]
     indices = model.jnt_qposadr[joints]
+    # Hard bounds: every solution must stay inside the model's joint limits.
     bounds = (model.jnt_range[joints, 0], model.jnt_range[joints, 1])
     if np.any(q[indices] < bounds[0]) or np.any(q[indices] > bounds[1]):
         raise ValueError("reference sagittal joints exceed model bounds")
     d = mujoco.MjData(model)
     d.qpos[:] = q
     mujoco.mj_forward(model, d)
+    # Capture the reference feet pose: the fixed targets the solver must hold
+    # throughout the whole path.
     feet = [model.site(f"{side}_foot").id for side in ("left", "right")]
     positions = d.site_xpos[feet].copy()
     rotations = d.site_xmat[feet].reshape(2, 3, 3).copy()
+    # Standing precondition: both feet flat on level ground, otherwise refuse.
     if not np.allclose(rotations[:, :, 2], [0, 0, 1], atol=1e-6):
         raise ValueError("this sagittal audit requires level model feet")
     trunk = model.body("trunk_base").id
+    # Warm start from the reference sagittal angles, then chain each height
+    # from the previous solution.
     previous = q[indices].copy()
     results = []
     for height in heights:
         d.qpos[:] = q
+        # Trunk height is the input, not an unknown: only root z moves, so the
+        # trunk can neither translate horizontally nor turn. The legs are then
+        # solved to keep the feet on the captured reference pose.
         d.qpos[root_adr + 2] += height
 
         def errors(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -74,6 +86,9 @@ def fixed_feet_height_path(
             ])
             return translation, rotation
 
+        # Objective: drive both feet back to the captured pose. Feet are
+        # penalized to zero, so a stepping/walking solution is unreachable;
+        # anything that cannot hold the feet raises instead of faking success.
         def residual(x: np.ndarray) -> np.ndarray:
             translation, rotation = errors(x)
             return np.concatenate((translation.ravel(), 0.05 * rotation.ravel()))

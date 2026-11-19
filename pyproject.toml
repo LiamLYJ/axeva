@@ -32,6 +32,16 @@ mjlab_axeva = "mjlab_axeva.tasks"
 requires = ["uv_build>=0.12.17,<0.13.0"]
 build-backend = "uv_build"
 
+[dependency-groups]
+# Minimal deps for the model-geometry unit tests (tests/): they load the
+# MuJoCo model and solve fixed-feet IK, deliberately avoiding the mjlab/torch
+# training stack. CI installs only this group.
+test = [
+    "numpy",
+    "mujoco==3.10.0",
+    "scipy>=1.16",
+]
+
 [tool.uv]
 override-dependencies = [
     "protobuf>=4.0,<7.0",

@@ -1,16 +1,14 @@
 """Deterministic model geometry checks; no robot, GPU, or calibration inference."""
-import sys
 from pathlib import Path
 import unittest
 
 import mujoco
 import numpy as np
 
-from mjlab_axeva.standing_kinematics import fixed_feet_height_path
+from mjlab_axeva.robot.axeva_constants import model_reference
+from mjlab_axeva.robot.standing_kinematics import fixed_feet_height_path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-from analyze_standing_structure import model_reference
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class StandingKinematicsTests(unittest.TestCase):

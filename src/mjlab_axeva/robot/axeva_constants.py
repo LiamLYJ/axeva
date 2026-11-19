@@ -1,17 +1,19 @@
-"""MicroDuck-shaped Axeva with an HD-1910 actuator baseline."""
+"""MicroDuck-shaped Axeva with an HD-1910 actuator baseline.
+
+Constants and pure geometry helpers only. The mjlab EntityCfg (actuators,
+collisions, init state) lives in axeva_cfg.py so this module stays
+importable without the mjlab/torch training stack.
+"""
 
 from pathlib import Path
+import re
 
 import mujoco
-from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
-from mjlab.utils.spec_config import CollisionCfg
-
-from mjlab_axeva.robot.feetech_bam import FeetechBamActuatorCfg
+import numpy as np
 
 
 _ROBOT_DIR = Path(__file__).resolve().parent / "axeva"
 _ROBOT_XML = _ROBOT_DIR / "robot.xml"
-_HD1910_PARAMS = _ROBOT_DIR / "1910_m6.json"
 
 
 def get_robot_spec() -> mujoco.MjSpec:
@@ -37,36 +39,20 @@ HOME_JOINT_POS = {
     r".*head_roll.*": 0.0,
 }
 
-FOOT_COLLISIONS = CollisionCfg(
-    geom_names_expr=(".*_collision",),
-    condim={r"^(left|right)_foot_collision$": 3, ".*_collision": 1},
-    priority={r"^(left|right)_foot_collision$": 1},
-    friction={r"^(left|right)_foot_collision$": (1.0,)},
-)
 
-AXEVA_ROBOT_CFG = EntityCfg(
-    spec_fn=get_robot_spec,
-    init_state=EntityCfg.InitialStateCfg(
-        joint_pos=HOME_JOINT_POS,
-        joint_vel={".*": 0.0},
-    ),
-    collisions=(FOOT_COLLISIONS,),
-    articulation=EntityArticulationInfoCfg(
-        actuators=(
-            FeetechBamActuatorCfg(
-                json_path=str(_HD1910_PARAMS),
-                target_names_expr=(
-                    r"^(left|right)_(hip_yaw|hip_roll|hip_pitch|knee|ankle)$",
-                    r"^(neck_pitch|head_pitch|head_yaw|head_roll)$",
-                ),
-                kp_fw=5.0,
-                vin_range=(7.4, 8.0),
-                vin_drop_gain_range=(0.0, 0.2),
-                vin_min=7.0,
-                delay_min_lag=3,
-                delay_max_lag=6,
-            ),
-        ),
-        soft_joint_pos_limit_factor=0.9,
-    ),
-)
+def model_reference(model: mujoco.MjModel) -> np.ndarray:
+    """Reference qpos from HOME_JOINT_POS, planar fixture with hip_roll zeroed.
+
+    The deployed/training HOME is unchanged; only hip_roll is forced to 0 so
+    the pose is exactly planar and left/right sagittal joints mirror each
+    other. Every model joint must match exactly one HOME pattern.
+    """
+    data = mujoco.MjData(model)
+    for j in range(1, model.njnt):
+        name = model.joint(j).name
+        values = [v for pattern, v in HOME_JOINT_POS.items() if re.fullmatch(pattern, name)]
+        if len(values) != 1:
+            raise ValueError(f"ambiguous model reference for {name}")
+        # A planar numerical fixture: the deployed/training HOME is unchanged.
+        data.qpos[model.jnt_qposadr[j]] = 0 if "hip_roll" in name else values[0]
+    return data.qpos.copy()

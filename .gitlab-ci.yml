@@ -1,0 +1,25 @@
+stages:
+  - test
+
+# Model-geometry unit tests (tests/). The suite deliberately avoids the
+# mjlab/torch training stack, so CI installs only the `test` dependency group
+# (mujoco + numpy + scipy); the package itself runs from src/ via PYTHONPATH.
+test:
+  stage: test
+  tags:
+    - axeva
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+  variables:
+    UV_CACHE_DIR: .cache/uv
+  cache:
+    - key:
+        files:
+          - uv.lock
+      paths:
+        - .cache/uv
+  script:
+    # --no-install-project: building the project's metadata would make uv
+    # resolve its git dependency (better-actuator-models) and require git in
+    # this image. Tests run straight from the source tree instead.
+    - uv sync --frozen --no-default-groups --group test --no-install-project
+    - PYTHONPATH=src uv run --no-sync python -m unittest discover -s tests -v

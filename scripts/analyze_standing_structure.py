@@ -6,36 +6,17 @@ Outputs contain radians and geometry only; they cannot command servo registers.
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import os
 from pathlib import Path
-import re
 
 import mujoco
 import numpy as np
 
-from mjlab_axeva.standing_kinematics import fixed_feet_height_path
+from mjlab_axeva.robot.axeva_constants import model_reference
+from mjlab_axeva.robot.standing_kinematics import fixed_feet_height_path
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def model_reference(model: mujoco.MjModel) -> np.ndarray:
-    # Read the literal configuration without importing GPU/training modules.
-    tree = ast.parse((ROOT / "src/mjlab_axeva/robot/axeva_constants.py").read_text())
-    home = next(ast.literal_eval(node.value) for node in tree.body
-                if isinstance(node, ast.Assign) and any(
-                    isinstance(t, ast.Name) and t.id == "HOME_JOINT_POS"
-                    for t in node.targets))
-    data = mujoco.MjData(model)
-    for j in range(1, model.njnt):
-        name = model.joint(j).name
-        values = [v for pattern, v in home.items() if re.fullmatch(pattern, name)]
-        if len(values) != 1:
-            raise ValueError(f"ambiguous model reference for {name}")
-        # A planar numerical fixture: the deployed/training HOME is unchanged.
-        data.qpos[model.jnt_qposadr[j]] = 0 if "hip_roll" in name else values[0]
-    return data.qpos.copy()
 
 
 def main() -> None:

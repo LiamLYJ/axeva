@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.12.*"
 
 [manifest]
@@ -720,6 +720,13 @@ dependencies = [
     { name = "warp-lang" },
 ]
 
+[package.dev-dependencies]
+test = [
+    { name = "mujoco" },
+    { name = "numpy" },
+    { name = "scipy" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "better-actuator-models", git = "https://github.com/Rhoban/bam.git?rev=62bd8ce12154340be97e06f7f41a0ca8f116d967" },
@@ -730,6 +737,13 @@ requires-dist = [
     { name = "torch", specifier = "==2.9.1" },
     { name = "wandb", specifier = "==0.24.0" },
     { name = "warp-lang", specifier = "==1.12.0" },
+]
+
+[package.metadata.requires-dev]
+test = [
+    { name = "mujoco", specifier = "==3.10.0" },
+    { name = "numpy" },
+    { name = "scipy", specifier = ">=1.16" },
 ]
 
 [[package]]

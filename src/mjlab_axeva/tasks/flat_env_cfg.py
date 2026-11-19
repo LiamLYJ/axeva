@@ -29,7 +29,7 @@ from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
-from mjlab_axeva.robot.axeva_constants import AXEVA_ROBOT_CFG
+from mjlab_axeva.robot.axeva_cfg import AXEVA_ROBOT_CFG
 from mjlab_axeva.tasks import mdp as axeva_mdp
 
 # Curriculum stages are expressed in env steps: iteration * NUM_STEPS_PER_ENV.
