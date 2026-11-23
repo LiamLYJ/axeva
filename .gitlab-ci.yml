@@ -18,8 +18,5 @@ test:
       paths:
         - .cache/uv
   script:
-    # --no-install-project: building the project's metadata would make uv
-    # resolve its git dependency (better-actuator-models) and require git in
-    # this image. Tests run straight from the source tree instead.
-    - uv sync --frozen --no-default-groups --group test --no-install-project
+    - uv sync --frozen --only-group test
     - PYTHONPATH=src uv run --no-sync python -m unittest discover -s tests -v
