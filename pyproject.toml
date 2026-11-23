@@ -19,6 +19,7 @@ dependencies = [
     # (wandb.Settings(start_method=...) rejected by its pydantic model);
     # 0.24.0 is the version mjlab_microduck's lock pins and it works.
     "wandb==0.24.0",
+    "onnxruntime>=1.32.0",
 ]
 
 # mjlab imports every package registered under this group at startup
