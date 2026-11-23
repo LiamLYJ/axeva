@@ -88,7 +88,7 @@ def make_axeva_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.viewer.body_name = "trunk_base"
     cfg.viewer.distance = 1.5
 
-    # Residual joint position actions around the MicroDuck STAND2 pose.
+    # Residual joint position actions around the STAND pose.
     joint_pos_action = cfg.actions["joint_pos"]
     assert isinstance(joint_pos_action, JointPositionActionCfg)
     joint_pos_action.scale = 1.0

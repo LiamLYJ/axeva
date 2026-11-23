@@ -32,7 +32,7 @@ so the self-collision reward does not detect leg-to-backpack interference.
 The mechanical clearance change alone does not teach the policy to avoid
 this contact; dedicated collision proxies are still needed for that behavior.
 
-The first policy controls joint position residuals around the STAND2 pose and
+The first policy controls joint position residuals around the STAND pose and
 tracks a body twist command `(vx, vy, wz)` on flat ground. Its actor input is
 51 values and output is 14 actions. Checkpoints from the previous 8-joint
 quadruped task and MicroDuck's 61-input policy are not compatible.
@@ -49,4 +49,4 @@ Use mjlab's `play` command for a trained Axeva policy.
 Source and license details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Hardware/model joint mapping and offline kinematics:
-[hardware/README.md](hardware/README.md). Taught hardware poses are maintained only in the firmware repository and do not replace STAND2 or calibrate model joint angles.
+[hardware/README.md](hardware/README.md). Taught hardware poses are maintained only in the firmware repository and do not replace STAND or calibrate model joint angles.

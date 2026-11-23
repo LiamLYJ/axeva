@@ -11,8 +11,9 @@ import adsk.fusion
 REPO = Path(__file__).resolve().parents[3]
 OUTPUT_DIR = REPO / "cad/fusion/service_stand"
 INSPECTION_DIR = REPO / "tmp/service_stand"
-NAME = "Axeva Battery Service Stand - feet +20 mm - print only"
-FLOOR_CLEARANCE = 20.0
+NAME_PREFIX = "Axeva Battery Service Stand - "
+FLOOR_CLEARANCE = 50.0  # Previous 20 mm clearance + requested 30 mm lift.
+NAME = f"{NAME_PREFIX}feet +{FLOOR_CLEARANCE:g} mm - print only"
 
 
 def xyz(p) -> list[float]:
@@ -120,9 +121,10 @@ def create_stand(root, measurements):
     if max(abs(a - b) for a, b in zip(
             battery[0]["world_bounds"][0], expected_battery_min)) > 0.1:
         raise ValueError("Battery reference moved; remeasure before rebuilding")
-    floor = min(b["world_bounds"][0][2] for b in soles) - FLOOR_CLEARANCE
-    if abs(floor + 125.211073) > 0.1:
+    sole_min_z = min(b["world_bounds"][0][2] for b in soles)
+    if abs(sole_min_z + 105.211073) > 0.1:
         raise ValueError("Leg pose changed; recheck the stand clearance")
+    floor = sole_min_z - FLOOR_CLEARANCE
     origin = [-42.5, 0.0, floor]
     transform = adsk.core.Matrix3D.create()
     transform.translation = adsk.core.Vector3D.create(*(v / 10 for v in origin))
@@ -152,12 +154,12 @@ def create_stand(root, measurements):
     ]
     for name, lo, hi in cuts:
         add_box(component, name, lo, hi, origin, cut=True)
-    if component.bRepBodies.count != 1:
+    if component.bRepBodies.count != 1 or not component.bRepBodies.item(0).isSolid:
         raise RuntimeError("Stand must be a single connected solid")
     body = component.bRepBodies.item(0)
     body.name = "Axeva Battery Service Stand - print this single body"
     info = {"units": "mm", "assembly_origin": origin,
-            "floor_z": floor,
+            "floor_z": floor, "nominal_sole_clearance_mm": FLOOR_CLEARANCE,
             "sole_clearances": [b["world_bounds"][0][2] - floor for b in soles],
             "bearing_surface_z": -39.32,
             "bearing_height_from_floor": -39.32 - floor,
@@ -205,12 +207,12 @@ def run(context) -> None:
         INSPECTION_DIR.mkdir(parents=True, exist_ok=True)
         data = inspect_assembly(app, design)
         original_paths = {o["path"]: o["transform"] for o in data["occurrences"]
-                          if NAME not in o["path"]}
+                          if NAME_PREFIX not in o["path"]}
         (INSPECTION_DIR / "inspection.json").write_text(json.dumps(data, indent=2))
         root = design.rootComponent
         occurrence, body, info = create_stand(root, data)
         for old in list(root.occurrences):
-            if old != occurrence and old.component.name == NAME:
+            if old != occurrence and old.component.name.startswith(NAME_PREFIX):
                 old.deleteMe()
         occurrence.component.name = NAME
         current = inspect_assembly(app, design)
@@ -229,7 +231,7 @@ def run(context) -> None:
         export_stand(design, occurrence, body)
         (OUTPUT_DIR / "dimensions.json").write_text(json.dumps(info, indent=2))
         # Save into the existing Fusion document as well as explicit local archives.
-        if not app.activeDocument.save("Reinforce battery service stand with central triangular brace and closed base"):
+        if not app.activeDocument.save("Raise battery service stand by 30 mm; retain cradle fit and extend central brace"):
             raise RuntimeError("Stand exports exist, but Fusion document save failed")
         archive = design.exportManager.createFusionArchiveExportOptions(
             str(REPO / "cad/fusion/Axeva_Printed_Assembly.f3d"))
@@ -238,9 +240,10 @@ def run(context) -> None:
         app.activeViewport.fit()
         app.activeViewport.saveAsImageFile(
             str(OUTPUT_DIR / "assembly_preview.png"), 1600, 1200)
-        ui.messageBox("Reinforced battery service stand saved and exported.\n"
+        ui.messageBox("Battery service stand raised 30 mm, saved and exported.\n"
                       "10 mm central triangular brace and closed floor frame.\n"
-                      "Sole clearance: 20.0 / 20.8 mm.\n"
+                      f"Current-pose sole clearance: {min(info['sole_clearances']):.1f} / "
+                      f"{max(info['sole_clearances']):.1f} mm.\n"
                       "One STL: Axeva_Battery_Service_Stand.stl\n"
                       "Print base-down with supports beneath the cantilever.\n"
                       "Robot transforms and simulation files were not changed.")

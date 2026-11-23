@@ -21,7 +21,7 @@ def get_robot_spec() -> mujoco.MjSpec:
     return mujoco.MjSpec.from_file(str(_ROBOT_XML))
 
 
-# STAND2 joint targets from the MicroDuck walking model. Verify servo zero
+# STAND joint targets from the MicroDuck walking model. Verify servo zero
 # offsets and joint directions on the assembled machine before deployment.
 HOME_JOINT_POS = {
     r".*hip_yaw.*": 0.0,
