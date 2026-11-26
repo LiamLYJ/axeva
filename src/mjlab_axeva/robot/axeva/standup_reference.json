@@ -1,0 +1,51 @@
+{
+  "firmware_sha256": {
+    "init.json": "0bf170c4f5c4a44594b4b7bd02836fbabfd032b707428cae1ffeccc519dc8945",
+    "stand.json": "2214ba658ce7b36c7af8d20ddc0fc677d4d84e88bbcb85137994d661114e65b9",
+    "robot-calibration.json": "d375050a2b5a1bc83e49fc66042d035849622353abba16fc6680e34b8a51831e"
+  },
+  "init_root_pose_wxyz": [
+    0.0,
+    0.0,
+    0.05232850504557044,
+    0.999556706526998,
+    -0.020278032206413117,
+    -0.021798895539370575,
+    0.0
+  ],
+  "stand_root_z_m": 0.11718192975652471,
+  "joint_pos_rad": {
+    "init": {
+      "left_hip_yaw": 0.10124273200045232,
+      "left_hip_roll": -0.08436894333371027,
+      "left_hip_pitch": 1.7042526553409474,
+      "left_knee": 1.9220779272207085,
+      "left_ankle": 0.4111068511533518,
+      "neck_pitch": 0.9127185687919565,
+      "head_pitch": 0.8053399136399616,
+      "head_yaw": -0.04908738521234052,
+      "head_roll": 0.0337475773334841,
+      "right_hip_yaw": 0.01687378866674205,
+      "right_hip_roll": 0.044485442848683596,
+      "right_hip_pitch": -1.402058440127476,
+      "right_knee": -1.6260196351587797,
+      "right_ankle": -0.303728196001357
+    },
+    "stand": {
+      "left_hip_yaw": 0.0,
+      "left_hip_roll": -0.08743690490948154,
+      "left_hip_pitch": -0.4586602555778067,
+      "left_knee": -0.0046019423636569235,
+      "left_ankle": 0.45252433242626416,
+      "neck_pitch": 0.34974761963792617,
+      "head_pitch": 0.34974761963792617,
+      "head_yaw": 0.0,
+      "head_roll": 0.0,
+      "right_hip_yaw": 0.0,
+      "right_hip_roll": 0.08743690490948154,
+      "right_hip_pitch": 0.4586602555778067,
+      "right_knee": 0.0046019423636569235,
+      "right_ankle": -0.45252433242626416
+    }
+  }
+}
