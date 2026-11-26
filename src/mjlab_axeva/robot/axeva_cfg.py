@@ -1,18 +1,22 @@
-"""mjlab EntityCfg for Axeva: actuators, collisions, initial state.
-
-Kept separate from axeva_constants.py so that module and its pure-geometry
-helpers (model_reference) stay importable without the mjlab/torch stack.
-"""
+"""mjlab EntityCfg for Axeva: model, actuators, collisions, initial state."""
 
 from pathlib import Path
 
+import mujoco
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.utils.spec_config import CollisionCfg
 
-from mjlab_axeva.robot.axeva_constants import HOME_JOINT_POS, get_robot_spec
+from mjlab_axeva.robot.axeva_constants import HOME_JOINT_POS
 from mjlab_axeva.robot.feetech_bam import FeetechBamActuatorCfg
 
-_HD1910_PARAMS = Path(__file__).resolve().parent / "axeva" / "1910_m6.json"
+_ROBOT_DIR = Path(__file__).resolve().parent / "axeva"
+_ROBOT_XML = _ROBOT_DIR / "robot.xml"
+_HD1910_PARAMS = _ROBOT_DIR / "1910_m6.json"
+
+
+def get_robot_spec() -> mujoco.MjSpec:
+    """Return a fresh spec for each mjlab scene."""
+    return mujoco.MjSpec.from_file(str(_ROBOT_XML))
 
 
 FOOT_COLLISIONS = CollisionCfg(

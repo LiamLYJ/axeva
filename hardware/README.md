@@ -30,11 +30,12 @@ facts prevent treating saved counts or sensor vectors as policy inputs directly.
 
 ```sh
 uv run --frozen python scripts/check_model.py --training-scene
-uv run --frozen python -m unittest discover -s scripts/tests
+uv run --frozen python -m unittest discover -s tests
 uv run --frozen python scripts/analyze_standing_structure.py
 ```
 
-`standing_kinematics.py` computes a model-only fixed-feet sagittal height path
+[`standing_kinematics.py`](../src/mjlab_axeva/analysis/standing_kinematics.py)
+computes a model-only fixed-feet sagittal height path
 using bounded least squares and MuJoCo forward kinematics. The analysis script
 uses a deterministic model fixture and writes plots/JSON beneath `tmp/structure`.
 Its tests cover mirrored motion, fixed feet, infeasible heights and invalid inputs.
