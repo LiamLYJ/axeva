@@ -29,7 +29,8 @@ from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
-from mjlab_axeva.robot.axeva_cfg import AXEVA_ROBOT_CFG
+from mjlab_axeva.robot.axeva_cfg import FOOT_GEOM_NAMES
+from mjlab_axeva.robot.velocity_robot_cfg import make_velocity_robot_cfg
 from mjlab_axeva.tasks import mdp as axeva_mdp
 
 # Curriculum stages are expressed in env steps: iteration * NUM_STEPS_PER_ENV.
@@ -39,11 +40,10 @@ NUM_STEPS_PER_ENV = 24
 # each resample so pure turning is represented during training.
 TURN_IN_PLACE_FRACTION = 0.15
 
-FOOT_GEOM_NAMES = ("left_foot_collision", "right_foot_collision")
 FOOT_SITE_NAMES = ("left_foot", "right_foot")
 
 
-def make_axeva_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+def make_axeva_velocity_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     """Create the Axeva flat velocity environment (base template + wiring)."""
 
     # Match the original walking MJCF's two foot collision meshes and sites.
@@ -83,7 +83,7 @@ def make_axeva_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     # The base velocity template uses rough terrain by default.
     cfg.scene.terrain.terrain_type = "plane"
     cfg.scene.terrain.terrain_generator = None
-    cfg.scene.entities = {"robot": AXEVA_ROBOT_CFG}
+    cfg.scene.entities = {"robot": make_velocity_robot_cfg()}
     cfg.scene.sensors = (feet_ground_cfg, self_collision_cfg, foot_height_scan_cfg)
     cfg.viewer.body_name = "trunk_base"
     cfg.viewer.distance = 1.5
@@ -338,7 +338,7 @@ def make_axeva_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
 
 # Preserve Axeva's PPO baseline and checkpoint convention for the first run.
-AxevaRlCfg = RslRlOnPolicyRunnerCfg(
+AxevaVelocityRlCfg = RslRlOnPolicyRunnerCfg(
     actor=RslRlModelCfg(
         hidden_dims=(512, 256, 128),
         activation="elu",

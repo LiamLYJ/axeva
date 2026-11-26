@@ -13,8 +13,10 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from mjlab_axeva.robot.axeva_constants import model_reference
-from mjlab_axeva.robot.standing_kinematics import fixed_feet_height_path
+from mjlab_axeva.analysis.standing_kinematics import (
+    fixed_feet_height_path,
+    model_reference,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
