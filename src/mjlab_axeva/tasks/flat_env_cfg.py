@@ -1,6 +1,7 @@
 """Flat velocity tracking for the HD-1910 MicroDuck-shaped Axeva."""
 
 import math
+import os
 from copy import deepcopy
 
 from mjlab.envs import ManagerBasedRlEnvCfg
@@ -30,6 +31,7 @@ from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
 from mjlab_axeva.robot.axeva_cfg import AXEVA_ROBOT_CFG
+from mjlab_axeva.robot.imu_calibration import ImuCalibration
 from mjlab_axeva.tasks import mdp as axeva_mdp
 
 # Curriculum stages are expressed in env steps: iteration * NUM_STEPS_PER_ENV.
@@ -104,6 +106,19 @@ def make_axeva_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         func=mdp.base_lin_vel,
         scale=1.0,
     )
+
+    imu_calibration_path = os.environ.get("AXEVA_IMU_CALIBRATION")
+    if imu_calibration_path:
+        # Fail before training if the selected profile is malformed. The robot
+        # spec uses the same file to orient the simulated IMU site.
+        ImuCalibration.load(imu_calibration_path)
+        for group in ("actor", "critic"):
+            angular_velocity = cfg.observations[group].terms["base_ang_vel"]
+            angular_velocity.func = axeva_mdp.calibrated_base_ang_vel
+            angular_velocity.params = {"calibration_path": imu_calibration_path}
+            projected_gravity = cfg.observations[group].terms["projected_gravity"]
+            projected_gravity.func = axeva_mdp.calibrated_projected_gravity
+            projected_gravity.params = {"calibration_path": imu_calibration_path}
 
     # Actor and critic share the joint_pos/joint_vel term objects from the
     # template — deepcopy before mutating one side (microduck convention).

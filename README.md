@@ -8,6 +8,7 @@ uses mjlab, RSL-RL and a BAM M6 model for the Feetech HD-1910 servos.
 uv sync --frozen
 uv run --frozen python scripts/check_model.py --training-scene
 uv run --frozen python scripts/view_robot.py  # desktop GUI, static home pose
+uv run --frozen python scripts/simulate_squat.py  # squat, stand, then squat
 uv run --frozen list-envs
 uv run --frozen train Mjlab-Velocity-Flat-Axeva --env.scene.num-envs 4096
 ```
@@ -45,6 +46,20 @@ The standalone `scene.xml` is a geometry preview; its motors require a
 controller and will not hold a standing pose by themselves.
 
 Use mjlab's `play` command for a trained Axeva policy.
+
+To run a MuJoCo policy with an IMU profile exported by `axeva_tool`, set
+`AXEVA_IMU_CALIBRATION` to the JSON file before starting `train` or `play`.
+The simulation then uses the profile's sensor mounting, gyro bias and scale,
+accelerometer matrix and offset. Actor and critic angular-rate and projected-
+gravity observations are read through the calibrated simulated IMU path. With
+the variable unset, the existing observations remain active.
+
+`scripts/simulate_squat.py` plays a MuJoCo pose trajectory from a 50 mm squat
+to the existing stand pose and back. It uses the bounded fixed-foot sagittal IK
+path and model joint limits. The trajectory is kinematic playback with MuJoCo
+rendering and contact geometry, not a dynamics or balance test and not a trained
+policy. Use `--headless` for a command-line geometry check, or adjust
+`--squat-depth`, `--transition-seconds`, `--hold-seconds` and `--cycles`.
 
 Source and license details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

@@ -5,20 +5,58 @@ collisions, init state) lives in axeva_cfg.py so this module stays
 importable without the mjlab/torch training stack.
 """
 
+import hashlib
+import json
+import os
 from pathlib import Path
 import re
 
 import mujoco
 import numpy as np
 
+from mjlab_axeva.robot.imu_calibration import ImuCalibration
+
 
 _ROBOT_DIR = Path(__file__).resolve().parent / "axeva"
 _ROBOT_XML = _ROBOT_DIR / "robot.xml"
+_ACTUATOR_IDS = (10, 11, 12, 13, 14, 30, 31, 32, 33, 20, 21, 22, 23, 24)
 
 
 def get_robot_spec() -> mujoco.MjSpec:
-    """Return a fresh spec for each mjlab scene."""
-    return mujoco.MjSpec.from_file(str(_ROBOT_XML))
+    """Apply optional workbench IMU and servo calibration exports."""
+    spec = mujoco.MjSpec.from_file(str(_ROBOT_XML))
+
+    imu_filename = os.environ.get("AXEVA_IMU_CALIBRATION")
+    if imu_filename:
+        calibration = ImuCalibration.load(imu_filename)
+        spec.site("imu").quat = list(calibration.body_from_sensor_wxyz)
+
+    filename = os.environ.get("AXEVA_SERVO_RANGES")
+    if not filename:
+        return spec
+    payload = json.loads(Path(filename).read_text(encoding="utf-8"))
+    if (payload.get("schema") != "axeva_tool.servo_ranges"
+            or payload.get("schema_version") != 1 or payload.get("units") != "rad"):
+        raise ValueError("Expected an Axeva servo range export in radians")
+    if payload.get("model_sha256") != hashlib.sha256(_ROBOT_XML.read_bytes()).hexdigest():
+        raise ValueError("Servo range export belongs to another MJCF")
+    names = [motor.target for motor in spec.actuators]
+    rows = payload["joints"]
+    if not isinstance(rows, list) or len(rows) != len(names):
+        raise ValueError("Servo range export must cover each MJCF actuator exactly once")
+    for name, sid, row in zip(names, _ACTUATOR_IDS, rows, strict=True):
+        if not isinstance(row, dict) or row.get("joint") != name or row.get("id") != sid:
+            raise ValueError("Servo name/ID differs from the MJCF actuator mapping")
+        joint = spec.joint(row["joint"])
+        bounds = row.get("valid_range_rad", row.get("range_rad"))
+        if (not isinstance(bounds, list) or len(bounds) != 2
+                or any(type(x) not in (float, int) or not np.isfinite(x) for x in bounds)):
+            raise ValueError(f"Invalid angular range for {joint.name}")
+        lo, hi = max(joint.range[0], bounds[0]), min(joint.range[1], bounds[1])
+        if lo >= hi:
+            raise ValueError(f"Empty range for {joint.name}")
+        joint.range = [lo, hi]
+    return spec
 
 
 # STAND joint targets from the MicroDuck walking model. Verify servo zero
