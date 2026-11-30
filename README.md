@@ -61,6 +61,51 @@ rendering and contact geometry, not a dynamics or balance test and not a trained
 policy. Use `--headless` for a command-line geometry check, or adjust
 `--squat-depth`, `--transition-seconds`, `--hold-seconds` and `--cycles`.
 
+## Init and stand transitions
+
+`Mjlab-Init-To-Stand-Axeva` learns both directions between the hardware-taught
+init and stand poses. The actor takes 49 values and outputs 14 joint actions.
+The final observation slot, `obs[48]`, takes three values. `-1` requests
+the taught init pose, `0` holds the current endpoint, and `1` requests the
+taught stand pose. The policy keeps the existing joint order and STAND-relative
+action offset.
+
+Training changes direction within an episode, preserving the full simulated
+state and action history. After an endpoint settles, the task either reverses
+directly or first sends `0` for a hold. A six-second timeout also reverses an
+incomplete transition so the policy can practice recovery. The velocity task
+uses its separate 51-value interface.
+
+The pose snapshot contains model radians and source hashes from axeva_fw.
+The init base placement is fitted to the two soles and the mounting plate's
+52 mm inboard lower edge. This task extends the edge's contact proxy by 2.5 mm
+to accommodate the current model geometry. Run the native MuJoCo stability
+check before training after any change to masses, pose or geometry.
+
+```bash
+uv run --frozen python scripts/check_standup_init.py --calibration-dir ../axeva_fw/calibration
+uv run --frozen train Mjlab-Init-To-Stand-Axeva --env.scene.num-envs 64 --agent.max-iterations 12 --agent.save-interval 6 --agent.logger tensorboard --agent.seed 42
+```
+
+The small run checks the training pipeline and ONNX export. Sustained standing
+needs a separate policy evaluation after training.
+
+To correct a policy that can rise but folds into the wrong seated pose, use the
+existing PPO checkpoint as the rising teacher. The CUDA trainer fits the same
+actor on continuous rollouts, using the measured joint positions and the taught
+init pose for seated examples. The six rounds progressively hand control to
+the student. The exported network runs on its own.
+
+```bash
+uv run --frozen python scripts/train_standup_recovery.py path/to/model_599.pt logs/seat-recovery
+uv run --frozen python scripts/eval_standup_cycle.py logs/seat-recovery/round_5.onnx logs/seat-recovery/cycle.json
+uv run --frozen python scripts/play_standup_onnx.py logs/seat-recovery/round_5.onnx
+```
+
+The evaluator exercises direct reversals and zero-command holds without
+resetting. It reports uninterrupted endpoint stability, settling times, both
+soles and backplate contact, and the largest joint error.
+
 Source and license details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Hardware/model joint mapping and offline kinematics:

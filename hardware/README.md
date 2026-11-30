@@ -20,21 +20,41 @@ MJCF actuator order is left leg, head/neck, right leg. Firmware bus scans use
 commands. `scripts/check_model.py` checks model joint ordering, while the
 firmware `scripts/check-model.py` checks the cross-repository model contract.
 
-Encoder counts/offsets are not model radians. Mechanical zero, sign and full
-travel limits remain uncalibrated; coordinate recentering is not that calibration.
-The fixed IMU is on the blue belly board; the yellow external board translates
-UART levels. Its mounting rotation into body axes is not calibrated. These
-facts prevent treating saved counts or sensor vectors as policy inputs directly.
+The fixed IMU is on the blue belly board. The yellow external board translates
+UART levels. The firmware calibration provides an estimated IMU mounting
+rotation into body axes.
+
+## Preview firmware-taught poses in MuJoCo
+
+From the Axeva simulation checkout:
+
+```sh
+uv run --frozen python scripts/view_robot.py --pose init
+uv run --frozen python scripts/view_robot.py --pose stand
+```
+
+Use `--calibration-dir` if the firmware checkout is elsewhere, or `--check-only`
+to report the imported pose without a window. The preview reads the original
+pose files and `robot-calibration.json`, verifies the encoder offset bytes, and
+uses the firmware's wrap, sign, and zero count to map each servo ID to a named
+MJCF joint. The joint zeros are estimated from taught stand and training STAND.
+
+The viewer keeps the MJCF base position and orientation and uses forward
+kinematics. It reports angles outside the MJCF limits and the calibrated
+board ranges without clipping. The taught snapshots were captured with support.
+Root pose and contact conditions for a dynamic training reset need separate
+validation.
 
 ## Offline kinematics
 
 ```sh
 uv run --frozen python scripts/check_model.py --training-scene
-uv run --frozen python -m unittest discover -s scripts/tests
+uv run --frozen python -m unittest discover -s tests
 uv run --frozen python scripts/analyze_standing_structure.py
 ```
 
-`standing_kinematics.py` computes a model-only fixed-feet sagittal height path
+[`standing_kinematics.py`](../src/mjlab_axeva/analysis/standing_kinematics.py)
+computes a model-only fixed-feet sagittal height path
 using bounded least squares and MuJoCo forward kinematics. The analysis script
 uses a deterministic model fixture and writes plots/JSON beneath `tmp/structure`.
 Its tests cover mirrored motion, fixed feet, infeasible heights and invalid inputs.

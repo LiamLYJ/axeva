@@ -7,11 +7,14 @@ level feet and is not a dynamics, balance, or real-robot calibration solution.
 from __future__ import annotations
 
 from collections.abc import Sequence
+import re
 
 import mujoco
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
+
+from mjlab_axeva.robot.axeva_constants import HOME_JOINT_POS
 
 # The solver's entire variable space: only these six sagittal joints may move.
 # Yaw, roll, neck/head and the trunk stay frozen, which is what keeps this a
@@ -21,6 +24,24 @@ SAGITTAL_JOINTS = tuple(
     for side in ("left", "right")
     for joint in ("hip_pitch", "knee", "ankle")
 )
+
+
+def model_reference(model: mujoco.MjModel) -> np.ndarray:
+    """Reference qpos from HOME_JOINT_POS, planar fixture with hip_roll zeroed.
+
+    The deployed/training HOME is unchanged; only hip_roll is forced to 0 so
+    the pose is exactly planar and left/right sagittal joints mirror each
+    other. Every model joint must match exactly one HOME pattern.
+    """
+    data = mujoco.MjData(model)
+    for j in range(1, model.njnt):
+        name = model.joint(j).name
+        values = [v for pattern, v in HOME_JOINT_POS.items() if re.fullmatch(pattern, name)]
+        if len(values) != 1:
+            raise ValueError(f"ambiguous model reference for {name}")
+        # A planar numerical fixture: the deployed/training HOME is unchanged.
+        data.qpos[model.jnt_qposadr[j]] = 0 if "hip_roll" in name else values[0]
+    return data.qpos.copy()
 
 
 def fixed_feet_height_path(
