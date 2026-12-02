@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "status": "calibrated",
+  "intended_use": "supported_board_control",
+  "model_sha256": "ecbf46ec7bb01ea8de67423f920b12cab80b59a56d07b0649adcf6ca13b79613",
+  "workbench": {
+    "session_id": "70b52d55e2494d0ca92ae3d8ab86c3ae",
+    "device_label": "ax650n-qmi8658a",
+    "counts_per_turn": 4096,
+    "encoder_sha256": "9a373f5b0a7615f256172de02f1f6f7c5c62c34758152e4d18369198d734d04e",
+    "imu_profile_sha256": "39bb67625323b4bdba8885e00d9fea765e57f4ceb98d5bb5777295822df06ab1",
+    "joint_angle_reference": "operator_zero_at_A"
+  },
+  "joint_zero_reference": {
+    "method": "estimate_from_taught_stand",
+    "pose_file": "calibration/stand.json",
+    "assumed_model_pose": "STAND",
+    "signs_measured": true
+  },
+  "imu": {
+    "body_from_sensor_wxyz": [0.004411043214, -0.787711946436, -0.031020915045, -0.615246401834],
+    "gyro_bias_sensor_rad_s": [0.06615888695841005, 0.05490151328304663, 0.002323469566717451],
+    "accel_matrix": [
+      [0.9974066453191774, 0.0, 0.0],
+      [0.0, 0.9908570695934364, 0.0],
+      [0.0, 0.0, 0.999375390381012]
+    ],
+    "accel_offset": [0.3257938367038825, -0.16771057146036558, 0.30212701424402694],
+    "mount_reference": {
+      "method": "manual_upright_and_forward_tilt",
+      "status": "estimated",
+      "upright_capture_file": "calibration/evidence/imu-body-upright.jsonl",
+      "forward_capture_file": "calibration/evidence/imu-body-forward.jsonl",
+      "observed_tilt_deg": 17.239933
+    }
+  },
+  "joints": [
+    {
+      "id": 10,
+      "name": "left_hip_yaw",
+      "zero_count": 2048,
+      "sign": -1,
+      "simulation_range_rad": [-0.4363323129985824, 0.5235987755982988],
+      "safe_range_rad": [-0.6534758156392831, 0.3282718886075272],
+      "workbench": {"a_count": 2037, "b_count": 1834, "c_count": 2474, "sign": 1},
+      "offset_bytes": [215, 7],
+      "sign_reference": {
+        "method": "manual_hip_yaw_toward_outside",
+        "before_raw": 2030,
+        "after_raw": 2342,
+        "model_angle_increases": false,
+        "capture_file": "calibration/evidence/joint-signs/left-hip-yaw-20261124.json"
+      }
+    },
+    {
+      "id": 11,
+      "name": "left_hip_roll",
+      "zero_count": 221,
+      "sign": -1,
+      "simulation_range_rad": [-0.3839724354386992, 0.38397243543880577],
+      "safe_range_rad": [-0.35588354278946877, 0.3390097541227267],
+      "workbench": {"a_count": 167, "b_count": -15, "c_count": 453, "sign": 1},
+      "offset_bytes": [0, 0],
+      "sign_reference": {
+        "method": "manual_axis_movement_with_body_supported_and_torque_off",
+        "before_raw": 353,
+        "after_raw": -1,
+        "model_angle_increases": true,
+        "capture_file": "calibration/evidence/joint-signs/board-supported-20261124.json"
+      }
+    },
+    {
+      "id": 12,
+      "name": "left_hip_pitch",
+      "zero_count": 3054,
+      "sign": -1,
+      "simulation_range_rad": [-2.0943951023931953, 2.0943951023931953],
+      "safe_range_rad": [-1.5968740001889525, 1.923611908008594],
+      "workbench": {"a_count": 4112, "b_count": 3537, "c_count": 4201, "sign": 1},
+      "offset_bytes": [152, 7],
+      "sign_reference": {
+        "method": "manual_hip_flexion",
+        "before_raw": 3335,
+        "after_raw": 4049,
+        "model_angle_increases": false,
+        "before_capture_file": "calibration/evidence/joint-signs/left-hip-pitch-before-flex.json",
+        "after_capture_file": "calibration/evidence/joint-signs/left-hip-pitch-flexed.json"
+      }
+    },
+    {
+      "id": 13,
+      "name": "left_knee",
+      "zero_count": 3302,
+      "sign": -1,
+      "simulation_range_rad": [-2.0943951023931953, 2.0943951023931953],
+      "safe_range_rad": [-1.2164467647933135, 1.9972429858271048],
+      "workbench": {"a_count": 4154, "b_count": 4449, "c_count": 2859, "sign": -1},
+      "offset_bytes": [254, 7],
+      "sign_reference": {
+        "method": "manual_knee_flexion",
+        "before_raw": 3323,
+        "after_raw": 3973,
+        "model_angle_increases": false,
+        "before_capture_file": "calibration/evidence/joint-signs/left-knee-before-flex.json",
+        "after_capture_file": "calibration/evidence/joint-signs/left-knee-flexed.json"
+      }
+    },
+    {
+      "id": 14,
+      "name": "left_ankle",
+      "zero_count": 2283,
+      "sign": -1,
+      "simulation_range_rad": [-1.5707963267949063, 1.5707963267948868],
+      "safe_range_rad": [-0.3436116964863836, 1.4465438829761597],
+      "workbench": {"a_count": 2054, "b_count": 1340, "c_count": 2507, "sign": 1},
+      "offset_bytes": [234, 135],
+      "sign_reference": {
+        "method": "manual_toe_up",
+        "before_raw": 2122,
+        "after_raw": 2147,
+        "model_angle_increases": false,
+        "before_capture_file": "calibration/evidence/joint-signs/left-ankle-before-toe-up.json",
+        "after_capture_file": "calibration/evidence/joint-signs/left-ankle-toe-up.json"
+      }
+    },
+    {
+      "id": 30,
+      "name": "neck_pitch",
+      "zero_count": 2242,
+      "sign": -1,
+      "simulation_range_rad": [-1.5707963267948974, 1.0471975511965967],
+      "safe_range_rad": [-0.4924078329112908, 1.1382137446111458],
+      "workbench": {"a_count": 2157, "b_count": 1857, "c_count": 2563, "sign": 1},
+      "offset_bytes": [52, 134],
+      "sign_reference": {
+        "method": "manual_axis_movement_with_body_supported_and_torque_off",
+        "before_raw": 2674,
+        "after_raw": 2937,
+        "model_angle_increases": false,
+        "capture_file": "calibration/evidence/joint-signs/board-supported-20261124.json"
+      }
+    },
+    {
+      "id": 31,
+      "name": "head_pitch",
+      "zero_count": 1881,
+      "sign": -1,
+      "simulation_range_rad": [-1.5707963267948966, 1.5707963267948966],
+      "safe_range_rad": [-0.38196121618352463, 0.8912428377615575],
+      "workbench": {"a_count": 1821, "b_count": 2130, "c_count": 1300, "sign": -1},
+      "offset_bytes": [46, 134],
+      "sign_reference": {
+        "method": "manual_axis_movement_with_body_supported_and_torque_off",
+        "before_raw": 2858,
+        "after_raw": 2028,
+        "model_angle_increases": true,
+        "capture_file": "calibration/evidence/joint-signs/board-supported-20261124.json"
+      }
+    },
+    {
+      "id": 32,
+      "name": "head_yaw",
+      "zero_count": 2078,
+      "sign": -1,
+      "simulation_range_rad": [-2.9670597283903613, 2.9670597283903595],
+      "safe_range_rad": [-0.5537670644267164, 0.7271068934577939],
+      "workbench": {"a_count": 2055, "b_count": 2439, "c_count": 1604, "sign": -1},
+      "offset_bytes": [156, 135],
+      "sign_reference": {
+        "method": "manual_axis_movement_with_body_supported_and_torque_off",
+        "before_raw": 1417,
+        "after_raw": 2736,
+        "model_angle_increases": false,
+        "capture_file": "calibration/evidence/joint-signs/board-supported-20261124.json"
+      }
+    },
+    {
+      "id": 33,
+      "name": "head_roll",
+      "zero_count": 1104,
+      "sign": -1,
+      "simulation_range_rad": [-0.43633231299858327, 0.4363323129985815],
+      "safe_range_rad": [-0.200951483213019, 0.26691265709210155],
+      "workbench": {"a_count": 1091, "b_count": 1235, "c_count": 930, "sign": -1},
+      "offset_bytes": [0, 0],
+      "sign_reference": {
+        "method": "manual_axis_movement_with_body_supported_and_torque_off",
+        "before_raw": 1094,
+        "after_raw": 1155,
+        "model_angle_increases": false,
+        "capture_file": "calibration/evidence/joint-signs/board-supported-20261124.json"
+      }
+    },
+    {
+      "id": 20,
+      "name": "right_hip_yaw",
+      "zero_count": 2939,
+      "sign": -1,
+      "simulation_range_rad": [-0.523598775598297, 0.43633231299858416],
+      "safe_range_rad": [-0.461728217153578, 0.5368932757599744],
+      "workbench": {"a_count": 3013, "b_count": 3240, "c_count": 2589, "sign": -1},
+      "offset_bytes": [0, 0],
+      "sign_reference": {
+        "method": "manual_axis_movement_with_body_supported_and_torque_off",
+        "before_raw": 3007,
+        "after_raw": 2707,
+        "model_angle_increases": true,
+        "capture_file": "calibration/evidence/joint-signs/board-supported-20261124.json"
+      }
+    },
+    {
+      "id": 21,
+      "name": "right_hip_roll",
+      "zero_count": 2152,
+      "sign": -1,
+      "simulation_range_rad": [-0.3839724354387507, 0.38397243543875426],
+      "safe_range_rad": [-0.3313398501832985, 0.3620194659410113],
+      "workbench": {"a_count": 2120, "b_count": 2368, "c_count": 1916, "sign": -1},
+      "offset_bytes": [170, 135],
+      "sign_reference": {
+        "method": "manual_axis_movement_with_body_supported_and_torque_off",
+        "before_raw": 2132,
+        "after_raw": 2346,
+        "model_angle_increases": false,
+        "capture_file": "calibration/evidence/joint-signs/board-supported-20261124.json"
+      }
+    },
+    {
+      "id": 22,
+      "name": "right_hip_pitch",
+      "zero_count": 2347,
+      "sign": -1,
+      "simulation_range_rad": [-2.0943951023931953, 2.0943951023931953],
+      "safe_range_rad": [-1.6152817696435802, 2.184388641949153],
+      "workbench": {"a_count": 1291, "b_count": 1810, "c_count": 923, "sign": -1},
+      "policy_goal_range_rad": [-1.6152817696435802, 1.570796326794853],
+      "offset_bytes": [201, 6],
+      "sign_reference": {
+        "method": "manual_hip_flexion",
+        "before_raw": 1978,
+        "after_raw": 1187,
+        "model_angle_increases": true,
+        "before_capture_file": "calibration/evidence/joint-signs/right-hip-pitch-before-flex.json",
+        "after_capture_file": "calibration/evidence/joint-signs/right-hip-pitch-flexed.json"
+      }
+    },
+    {
+      "id": 23,
+      "name": "right_knee",
+      "zero_count": 1325,
+      "sign": -1,
+      "simulation_range_rad": [-2.0943951023931953, 2.0943951023931953],
+      "safe_range_rad": [-1.8024274257656283, 1.71038857849249],
+      "workbench": {"a_count": 456, "b_count": 210, "c_count": 1542, "sign": 1},
+      "offset_bytes": [192, 7],
+      "sign_reference": {
+        "method": "manual_knee_flexion",
+        "before_raw": 1248,
+        "after_raw": 646,
+        "model_angle_increases": true,
+        "before_capture_file": "calibration/evidence/joint-signs/right-knee-before-flex.json",
+        "after_capture_file": "calibration/evidence/joint-signs/right-knee-flexed.json"
+      }
+    },
+    {
+      "id": 24,
+      "name": "right_ankle",
+      "zero_count": 2863,
+      "sign": -1,
+      "simulation_range_rad": [-1.5707963267949028, 1.5707963267948903],
+      "safe_range_rad": [-1.2532623037025687, 0.7516505860639642],
+      "workbench": {"a_count": 3093, "b_count": 3680, "c_count": 2373, "sign": -1},
+      "offset_bytes": [0, 0],
+      "sign_reference": {
+        "method": "manual_axis_movement_with_body_supported_and_torque_off",
+        "before_raw": 2740,
+        "after_raw": 3356,
+        "model_angle_increases": false,
+        "capture_file": "calibration/evidence/joint-signs/board-supported-20261124.json"
+      }
+    }
+  ]
+}

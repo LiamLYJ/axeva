@@ -47,12 +47,20 @@ controller and will not hold a standing pose by themselves.
 
 Use mjlab's `play` command for a trained Axeva policy.
 
-To run a MuJoCo policy with an IMU profile exported by `axeva_tool`, set
-`AXEVA_IMU_CALIBRATION` to the JSON file before starting `train` or `play`.
-The simulation then uses the profile's sensor mounting, gyro bias and scale,
-accelerometer matrix and offset. Actor and critic angular-rate and projected-
-gravity observations are read through the calibrated simulated IMU path. With
-the variable unset, the existing observations remain active.
+To exercise the measured AX650N IMU in `train` or `play`, set the path from
+the repository root before launching the task.
+
+```sh
+export AXEVA_IMU_CALIBRATION="$PWD/src/mjlab_axeva/robot/axeva/robot-calibration.json"
+```
+
+This firmware-format file contains the measured gyro bias and six-face
+accelerometer correction. Its mounting quaternion comes from the earlier
+firmware estimate. The simulation models the raw sensor and applies the
+correction to actor and critic observations. The default observation path is
+used when the variable is unset. The same file supports optional physical
+joint limits via `AXEVA_SERVO_RANGES`. See the configured limits and their
+compatibility with taught poses in [the hardware contract](hardware/README.md).
 
 `scripts/simulate_squat.py` plays a MuJoCo pose trajectory from a 50 mm squat
 to the existing stand pose and back. It uses the bounded fixed-foot sagittal IK
