@@ -24,6 +24,42 @@ The fixed IMU is on the blue belly board. The yellow external board translates
 UART levels. The firmware calibration provides an estimated IMU mounting
 rotation into body axes.
 
+## Measured parameters for ax650n-qmi8658a
+
+The packaged [robot-calibration.json](../src/mjlab_axeva/robot/axeva/robot-calibration.json)
+is a snapshot of `axeva_fw/calibration/robot-calibration.json`. Its
+`workbench` header identifies the session and SHA-256 hashes of the source
+encoder and IMU exports in `axeva_tool/calibration/ax650n-qmi8658a/`.
+Each firmware joint stores its measured A/B/C counts and operator direction
+under `workbench`. Use `q_operator = sign_operator × (count − A) × 2π/4096`
+for these signed counts. For MJCF positions use the calibrated model `zero_count`
+and `sign`. For example, the head-roll right and left endpoints are −12.66°
+and +14.15° relative to the operator's A, or −11.51° and +15.29° in MJCF.
+
+The following settings are independent. Use the first for IMU observations.
+The second applies the intersection of firmware `safe_range_rad` (configured
+single-turn operating travel) and the original MJCF
+range to each hinge. Firmware command-only caps apply when producing board
+goals. Raw `axeva-encoder-ranges.json` uses the operator frame and requires
+conversion through the firmware mapping before use as joint limits.
+
+```sh
+profile="$PWD/src/mjlab_axeva/robot/axeva/robot-calibration.json"
+export AXEVA_IMU_CALIBRATION="$profile"
+export AXEVA_SERVO_RANGES="$profile"
+```
+
+The measured gyro bias and six-face correction are active in this profile.
+The separate mounting estimate from this workbench session had a 10.17°
+independent gravity-direction error, so the profile retains the firmware's
+previous body-from-sensor estimate.
+
+The operator extended one encoder bound each on IDs 12, 13, 22, 23 and 30
+on 2026-12-02. The packaged profile retains the original A/B/C measurements.
+The configured ranges admit the taught init, stand and velocity HOME when
+intersected with the MJCF. To reproduce the original MJCF limits,
+unset `AXEVA_SERVO_RANGES`.
+
 ## Preview firmware-taught poses in MuJoCo
 
 From the Axeva simulation checkout:

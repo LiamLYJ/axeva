@@ -27,7 +27,7 @@ PLATE_EDGE_GEOM = "standup_plate_edge_collision"
 
 def get_standup_robot_spec() -> mujoco.MjSpec:
     """Add the inboard support edge to the stand-up model only."""
-    spec = get_robot_spec()
+    spec = get_robot_spec(required_poses={"init": INIT_JOINT_POS, "stand": TAUGHT_STAND_JOINT_POS})
     # The current mesh derives from a 52 mm-wide inboard edge at Y=-43 mm.
     # Extend its contact proxy 2.5 mm down to model the three-point support.
     # The explicit backpack inertial remains the source of its mass properties.

@@ -2,7 +2,7 @@
   "firmware_sha256": {
     "init.json": "0bf170c4f5c4a44594b4b7bd02836fbabfd032b707428cae1ffeccc519dc8945",
     "stand.json": "2214ba658ce7b36c7af8d20ddc0fc677d4d84e88bbcb85137994d661114e65b9",
-    "robot-calibration.json": "d375050a2b5a1bc83e49fc66042d035849622353abba16fc6680e34b8a51831e"
+    "robot-calibration.json": "219017bdf03a8fce22443e262fb0e5aebce475828cc0fabfe73534b68527075b"
   },
   "init_root_pose_wxyz": [
     0.0,
