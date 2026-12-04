@@ -9,7 +9,7 @@ from pathlib import Path
 
 import mujoco
 
-from mjlab_axeva.analysis.taught_poses import load_taught_pose
+from mjlab_axeva.analysis.taught_poses import DEFAULT_ENCODER_ARCHIVE, load_taught_pose
 
 
 TASK = "Mjlab-Velocity-Flat-Axeva"
@@ -31,6 +31,7 @@ def main() -> None:
         default=Path(__file__).resolve().parents[2] / "axeva_fw/calibration",
         help="Directory containing the firmware init, stand and robot calibration JSON files",
     )
+    parser.add_argument("--encoder-archive", type=Path, default=DEFAULT_ENCODER_ARCHIVE)
     args = parser.parse_args()
 
     model = mujoco.MjModel.from_xml_path(str(SCENE))
@@ -49,8 +50,11 @@ def main() -> None:
                 raise ValueError(f"Expected one home angle for {name}, got {values}")
             data.qpos[model.jnt_qposadr[joint_id]] = values[0]
     else:
-        taught = load_taught_pose(model, args.calibration_dir, args.pose)
+        taught = load_taught_pose(model, args.calibration_dir, args.pose, args.encoder_archive)
         data.qpos[:] = taught.qpos
+        from mjlab_axeva.robot.standup_robot_cfg import INIT_ROOT_POSE, STAND_ROOT_POSE
+        data.qpos[:7] = INIT_ROOT_POSE if args.pose == "init" else STAND_ROOT_POSE
+        print(f"Workbench encoder frame: {args.encoder_archive.resolve()}")
         print(f"Firmware calibration source: {args.calibration_dir.resolve()}")
         print("Outside MJCF limits: " + (", ".join(taught.outside_mjcf_limits) or "none"))
         print("Outside calibrated board ranges: " + (", ".join(taught.outside_board_ranges) or "none"))

@@ -26,39 +26,55 @@ rotation into body axes.
 
 ## Measured parameters for ax650n-qmi8658a
 
-The packaged [robot-calibration.json](../src/mjlab_axeva/robot/axeva/robot-calibration.json)
-is a snapshot of `axeva_fw/calibration/robot-calibration.json`. Its
-`workbench` header identifies the session and SHA-256 hashes of the source
-encoder and IMU exports in `axeva_tool/calibration/ax650n-qmi8658a/`.
-Each firmware joint stores its measured A/B/C counts and operator direction
-under `workbench`. Use `q_operator = sign_operator × (count − A) × 2π/4096`
-for these signed counts. For MJCF positions use the calibrated model `zero_count`
-and `sign`. For example, the head-roll right and left endpoints are −12.66°
-and +14.15° relative to the operator's A, or −11.51° and +15.29° in MJCF.
+All 14 MJCF hinge angles use the second A from the axeva_tool three-pose
+archive as zero. In that frame the angle is `sign * (count - A) * 2π / 4096`,
+using continuous signed counts. Each archived pose also provides a single-turn
+display in `single_turn_counts` (0–4095). For example, ID 12 at A displays
+16 and its continuous reading is 4112. The firmware calibration lists A/B/C
+single-turn counts by servo ID. Its init and stand files already use counts in this interval. First combine each joint's measured B/C travel
+and its full init ↔ stand command interval, including the operator-set margins.
+For each left/right leg pair, both simulated hinges take the lower of the two
+lower bounds and the higher of the two upper bounds. For example, left hip
+pitch contributes −203.20° (ID 12, count 1800 relative to A=4112) and right
+hip pitch contributes +32.34° (ID 22, count 923 relative to A=1291, sign −1).
+Both hinges use that interval in the MJCF and packaged simulation profile.
+Firmware command checks use each individual servo's single-turn bounds.
 
-The following settings are independent. Use the first for IMU observations.
-The second applies the intersection of firmware `safe_range_rad` (configured
-single-turn operating travel) and the original MJCF
-range to each hinge. Firmware command-only caps apply when producing board
-goals. Raw `axeva-encoder-ranges.json` uses the operator frame and requires
-conversion through the firmware mapping before use as joint limits.
+MJCF hinge positions use the same signed workbench radians as the firmware.
+A hinge rotates the CAD assembly through `qpos - ref`. Its `ref` is the
+workbench angle that places that hinge in its authored CAD configuration.
+The calibration survey's simultaneous `captures.servo_snapshots` record
+`90cd9bb92fd84e9eab01aa4ef94c9dfe` supplies old-CAD angles and encoder readings
+for all 14 axes. For a surveyed position, compute `ref = q_workbench - s * q_CAD`,
+where `s` is the new hinge axis dotted with the old CAD hinge axis.
+
+The left thigh was also measured at count 3621 (20° backward) and count 3608
+(25° backward). The fit averages the two left hip pitch estimates and preserves
+the simultaneously observed vertical shank. The right knee's interior angle
+was measured at approximately 135° at count 1321 and 50° at count 2386.
+Together with the thigh/shank survey (right knee count 1065), these
+measurements give the rotation sense and mean reference for the right knee.
+The measured body geometry, bilateral flexion direction and nearly upright
+seated support constrain the hip directions and left knee fit. Hip motion
+across the full trajectory and the seated left knee angle have no independent
+absolute measurement. B/C describe travel in the operator's frame. The
+corrected model reproduces both independently measured right knee angles to
+within 5°. Head and other leg references use the simultaneous survey. All
+command counts and angle limits still use A.
+
+Both settings are optional. Use either one independently from the repository root.
 
 ```sh
 profile="$PWD/src/mjlab_axeva/robot/axeva/robot-calibration.json"
-export AXEVA_IMU_CALIBRATION="$profile"
-export AXEVA_SERVO_RANGES="$profile"
+export AXEVA_IMU_CALIBRATION="$profile"  # Estimate body-frame gravity from IMU readings
+export AXEVA_SERVO_RANGES="$profile"     # Intersect MJCF hinge limits with safe_range_rad
 ```
 
-The measured gyro bias and six-face correction are active in this profile.
-The separate mounting estimate from this workbench session had a 10.17°
-independent gravity-direction error, so the profile retains the firmware's
-previous body-from-sensor estimate.
-
-The operator extended one encoder bound each on IDs 12, 13, 22, 23 and 30
-on 2026-12-02. The packaged profile retains the original A/B/C measurements.
-The configured ranges admit the taught init, stand and velocity HOME when
-intersected with the MJCF. To reproduce the original MJCF limits,
-unset `AXEVA_SERVO_RANGES`.
+The packaged range profile duplicates the default XML limits. The optional loader
+checks actuator names, IDs and overlapping angular ranges. Task construction checks that
+init, stand and walking HOME lie inside the selected joint ranges.
+The IMU uses measured gyro bias, six-face accelerometer correction and the
+earlier firmware mounting estimate.
 
 ## Preview firmware-taught poses in MuJoCo
 
@@ -69,17 +85,16 @@ uv run --frozen python scripts/view_robot.py --pose init
 uv run --frozen python scripts/view_robot.py --pose stand
 ```
 
-Use `--calibration-dir` if the firmware checkout is elsewhere, or `--check-only`
-to report the imported pose without a window. The preview reads the original
-pose files and `robot-calibration.json`, verifies the encoder offset bytes, and
-uses the firmware's wrap, sign, and zero count to map each servo ID to a named
-MJCF joint. The joint zeros are estimated from taught stand and training STAND.
-
-The viewer keeps the MJCF base position and orientation and uses forward
-kinematics. It reports angles outside the MJCF limits and the calibrated
-board ranges without clipping. The taught snapshots were captured with support.
-Root pose and contact conditions for a dynamic training reset need separate
-validation.
+Use `--calibration-dir` and `--encoder-archive` for non-sibling checkouts.
+The preview checks encoder offsets against the workbench archive and uses the
+original taught counts. It reports out-of-range angles without clipping.
+The reset base placement is fitted to both soles and the inboard plate edge
+for init and to both soles with level trunk pitch for stand. In the stand-up
+task, the authored hip-roll bearing and servo meshes on each side can also
+contact the table as the unpowered joints settle. Their collision mask
+excludes contact with robot parts, and the existing body inertias remain
+in use. The viewer shows forward kinematics. Use the native stand-up check
+to measure loaded contacts and free-body drift.
 
 ## Offline kinematics
 

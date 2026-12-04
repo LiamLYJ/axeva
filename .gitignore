@@ -37,3 +37,4 @@ MUJOCO_LOG.TXT
 *.pth
 *.ckpt
 *.onnx
+*.3mf

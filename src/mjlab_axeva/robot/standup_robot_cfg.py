@@ -18,10 +18,10 @@ _MODEL_DIR = Path(__file__).with_name("axeva")
 _REFERENCE = json.loads((_MODEL_DIR / "standup_reference.json").read_text())
 
 INIT_ROOT_POSE = tuple(_REFERENCE["init_root_pose_wxyz"])
-STAND_ROOT_HEIGHT = _REFERENCE["stand_root_z_m"]
+STAND_ROOT_POSE = tuple(_REFERENCE["stand_root_pose_wxyz"])
+STAND_ROOT_HEIGHT = STAND_ROOT_POSE[2]
 INIT_JOINT_POS = _REFERENCE["joint_pos_rad"]["init"]
 TAUGHT_STAND_JOINT_POS = _REFERENCE["joint_pos_rad"]["stand"]
-TAUGHT_POSE_SHA256 = _REFERENCE["firmware_sha256"]
 PLATE_EDGE_GEOM = "standup_plate_edge_collision"
 
 
@@ -42,6 +42,11 @@ def get_standup_robot_spec() -> mujoco.MjSpec:
         condim=3,
         friction=(1.0, 0.005, 0.0001),
     )
+    # Use the existing bearing and motor CAD meshes at their authored mount locations.
+    for side, body_name in (("left", "yaw2roll"), ("right", "bearing_roll")):
+        for geom in spec.body(body_name).geoms:
+            if geom.meshname in ("bearing_roll", "xl330"):
+                geom.name = f"{side}_hip_ground_{geom.meshname}"
     return spec
 
 
@@ -49,7 +54,11 @@ def make_standup_robot_cfg() -> EntityCfg:
     from mjlab.utils.spec_config import CollisionCfg
 
     collision = CollisionCfg(
-        geom_names_expr=(*FOOT_GEOM_NAMES, PLATE_EDGE_GEOM),
+        geom_names_expr=(*FOOT_GEOM_NAMES, PLATE_EDGE_GEOM, ".*_hip_ground_.*"),
+        # Terrain uses bit 1. Preserve foot-to-plate contacts on bit 8 and
+        # reserve bit 4 for the housings, so they can contact terrain only.
+        contype={".*_hip_ground_.*": 4, ".*_(foot|edge)_collision": 8},
+        conaffinity={".*_hip_ground_.*": 1, ".*_(foot|edge)_collision": 9},
         condim=3,
         priority=1,
         friction=(1.0, 0.005, 0.0001),
