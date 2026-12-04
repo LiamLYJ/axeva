@@ -28,7 +28,7 @@ it does not run PPO or test a trained policy. Existing running processes must
 be restarted to load the revised model.
 
 Backpack/PCB geometries currently provide visuals and explicit body inertia.
-The task collision filter enables only the two foot collision geometries,
+The velocity task enables the two foot collision geometries,
 so the self-collision reward does not detect leg-to-backpack interference.
 The mechanical clearance change alone does not teach the policy to avoid
 this contact; dedicated collision proxies are still needed for that behavior.
@@ -47,20 +47,9 @@ controller and will not hold a standing pose by themselves.
 
 Use mjlab's `play` command for a trained Axeva policy.
 
-To exercise the measured AX650N IMU in `train` or `play`, set the path from
-the repository root before launching the task.
-
-```sh
-export AXEVA_IMU_CALIBRATION="$PWD/src/mjlab_axeva/robot/axeva/robot-calibration.json"
-```
-
-This firmware-format file contains the measured gyro bias and six-face
-accelerometer correction. Its mounting quaternion comes from the earlier
-firmware estimate. The simulation models the raw sensor and applies the
-correction to actor and critic observations. The default observation path is
-used when the variable is unset. The same file supports optional physical
-joint limits via `AXEVA_SERVO_RANGES`. See the configured limits and their
-compatibility with taught poses in [the hardware contract](hardware/README.md).
+Training uses the default simulated observations and MJCF limits. To exercise
+the measured IMU or apply the calibrated joint ranges, enable the corresponding
+setting in the [hardware guide](hardware/README.md#measured-parameters-for-ax650n-qmi8658a).
 
 `scripts/simulate_squat.py` plays a MuJoCo pose trajectory from a 50 mm squat
 to the existing stand pose and back. It uses the bounded fixed-foot sagittal IK
@@ -84,7 +73,8 @@ directly or first sends `0` for a hold. A six-second timeout also reverses an
 incomplete transition so the policy can practice recovery. The velocity task
 uses its separate 51-value interface.
 
-The pose snapshot contains model radians and source hashes from axeva_fw.
+The task reads its endpoint joint angles in radians from the pose snapshot.
+The check below compares them with the firmware poses using the workbench calibration.
 The init base placement is fitted to the two soles and the mounting plate's
 52 mm inboard lower edge. This task extends the edge's contact proxy by 2.5 mm
 to accommodate the current model geometry. Run the native MuJoCo stability
@@ -97,6 +87,51 @@ uv run --frozen train Mjlab-Init-To-Stand-Axeva --env.scene.num-envs 64 --agent.
 
 The small run checks the training pipeline and ONNX export. Sustained standing
 needs a separate policy evaluation after training.
+
+The complete feedback-demonstration training recipe is available as
+`train-standup`. Run it on the NVIDIA server using a separate Linux environment.
+The source checkout supplies all inputs, including the MJCF, taught poses,
+stance-fit objective, search parameters and random seeds.
+
+```bash
+cd ~/src/mac_local
+export UV_PROJECT_ENVIRONMENT="$HOME/src/axeva-training/envs/standup-linux"
+uv sync --frozen
+CUDA_VISIBLE_DEVICES=1 uv run --frozen train-standup --output "$HOME/src/axeva-training/runs/standup-reproduction"
+```
+
+Use a new output directory for each invocation. The command generates
+`standing-target.json` from the XML using bounded least squares, searches
+feedback teachers, trains the 49-input actor, selects `selected/model.pt`,
+and uses that newly generated checkpoint for cold-start recovery. Every
+completed round saves its checkpoint, ONNX and development results.
+
+The recorded defaults in `training/standup/config.py` use rise search seed
+702 (768 candidates, two repeats, 12 generations), standing search seed
+1822 (256 candidates, two repeats, five generations), six actor rounds of
+2500 updates with 160 environments and seed 1542, and four cold-start
+rounds of 1800 updates with 128 environments and seed 5107. The previously validated rise generation 2 and standing generation 4 are
+checked first. If numerical differences cause a teacher to fail, the generated
+alternatives are checked in ascending generation order. Every selected rise
+teacher must complete all 12 development cycles, and every standing teacher
+must pass all 12 cold zero-command holds. The chosen generation is recorded. Actor selection takes the latest round that passes every development
+trial. Cold-start selection additionally requires the initial zero-command
+hold and the following complete cycle to pass.
+
+The selected ONNX runs both `commanded_cycle` and `cold_init_cycle` with 32
+independent trials. Success writes `run.json` with `status: accepted` and
+`final/policy.onnx`. A failed selection or acceptance test exits with an error
+and records the failed stage. The output also contains the resolved
+`config.json`, stance-fit parameters, source fingerprints, dependency versions,
+selection decisions and per-trial evaluation reports. Exact floating-point
+weights can depend on the GPU and numerical-library versions; the continuous
+cycle acceptance tests establish the reproduced behavior.
+
+For an end-to-end entrypoint check, use a fresh output directory and `--smoke`.
+This exercises every stage with a small workload and saves its network under
+`smoke-candidate`. `status: smoke_completed` reports execution of the pipeline;
+check `accepted` and the evaluation JSON for motion performance. Numerical
+training overrides can be supplied using `--config path/to/overrides.json`.
 
 To correct a policy that can rise but folds into the wrong seated pose, use the
 existing PPO checkpoint as the rising teacher. The CUDA trainer fits the same
@@ -113,6 +148,16 @@ uv run --frozen python scripts/play_standup_onnx.py logs/seat-recovery/round_5.o
 The evaluator exercises direct reversals and zero-command holds without
 resetting. It reports uninterrupted endpoint stability, settling times, both
 soles and backplate contact, and the largest joint error.
+
+For the four-command acceptance test, use `--protocol commanded_cycle`.
+It applies `+1, 0, -1, 0` to every environment for 8, 2, 8 and 2 seconds.
+Use `--protocol cold_init_cycle` to start with four additional seconds at
+`0` in the seated pose. On macOS, add `--device cpu` for either test.
+
+Open the interactive native window on macOS with
+`uv run --frozen mjpython scripts/play_standup_onnx.py path/to/policy.onnx --viewer native`.
+It opens paused in init. The Up, Left and Down arrows immediately send
+stand, hold and sit, respectively, and resume the simulation.
 
 Source and license details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

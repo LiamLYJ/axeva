@@ -43,7 +43,7 @@ def main() -> None:
             world_axes=data.xaxis[js].tolist())
     path = fixed_feet_height_path(model, q, np.linspace(-0.015, 0, 31))
     report = dict(model_only=True, hardware_target_replaced=False,
-                  warning="Uncalibrated raw encoder mapping; model masses are provisional. No hardware commands.",
+                  warning="Fixed-feet kinematic fixture; model masses are provisional. No hardware commands.",
                   model_mass_kg=float(model.body_mass.sum()), geometry=lengths, path=path,
                   max_foot_error_m=max(p["feet_position_error_m"] for p in path),
                   max_foot_rotation_error_rad=max(p["feet_rotation_error_rad"] for p in path))

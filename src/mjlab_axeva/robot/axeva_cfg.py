@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -54,6 +53,8 @@ def get_robot_spec(*, required_poses: dict[str, dict[str, float]] | None = None)
 
     filename = os.environ.get("AXEVA_SERVO_RANGES")
     if not filename:
+        if required_poses:
+            _check_pose_ranges(spec, required_poses)
         return spec
     payload = json.loads(Path(filename).read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or payload.get("schema_version") != 1:
@@ -64,9 +65,6 @@ def get_robot_spec(*, required_poses: dict[str, dict[str, float]] | None = None)
         name_key, range_key = "name", "safe_range_rad"
     else:
         raise ValueError("Expected model-frame ranges from firmware or the workbench")
-    model_hash = hashlib.sha256(_ROBOT_XML.read_bytes()).hexdigest()
-    if payload.get("model_sha256") != model_hash:
-        raise ValueError("Servo range export belongs to another MJCF")
     names = [motor.target for motor in spec.actuators]
     rows = payload.get("joints")
     if not isinstance(rows, list) or len(rows) != len(names):

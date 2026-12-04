@@ -7,7 +7,6 @@ level feet and is not a dynamics, balance, or real-robot calibration solution.
 from __future__ import annotations
 
 from collections.abc import Sequence
-import re
 
 import mujoco
 import numpy as np
@@ -27,20 +26,23 @@ SAGITTAL_JOINTS = tuple(
 
 
 def model_reference(model: mujoco.MjModel) -> np.ndarray:
-    """Reference qpos from HOME_JOINT_POS, planar fixture with hip_roll zeroed.
-
-    The deployed/training HOME is unchanged; only hip_roll is forced to 0 so
-    the pose is exactly planar and left/right sagittal joints mirror each
-    other. Every model joint must match exactly one HOME pattern.
-    """
+    """Planar, level-foot fixture near the calibrated walking HOME."""
     data = mujoco.MjData(model)
-    for j in range(1, model.njnt):
-        name = model.joint(j).name
-        values = [v for pattern, v in HOME_JOINT_POS.items() if re.fullmatch(pattern, name)]
-        if len(values) != 1:
-            raise ValueError(f"ambiguous model reference for {name}")
-        # A planar numerical fixture: the deployed/training HOME is unchanged.
-        data.qpos[model.jnt_qposadr[j]] = 0 if "hip_roll" in name else values[0]
+    for name, angle in HOME_JOINT_POS.items():
+        data.qpos[model.joint(name).qposadr[0]] = angle
+    # The CAD rotation of each hinge is q - ref. Mirror those rotations and
+    # cancel sagittal sole pitch about each ankle's own assembly reference.
+    def home_rotation(side: str, joint: str) -> float:
+        name = f"{side}_{joint}"
+        return HOME_JOINT_POS[name] - model.qpos0[model.joint(name).qposadr[0]]
+
+    hip, knee = (np.mean([home_rotation(side, joint) for side in ("left", "right")])
+                 for joint in ("hip_pitch", "knee"))
+    for side in ("left", "right"):
+        for joint, rotation in (("hip_yaw", 0), ("hip_roll", 0), ("hip_pitch", hip),
+                                ("knee", knee), ("ankle", -hip - knee)):
+            index = model.joint(f"{side}_{joint}").qposadr[0]
+            data.qpos[index] = model.qpos0[index] + rotation
     return data.qpos.copy()
 
 

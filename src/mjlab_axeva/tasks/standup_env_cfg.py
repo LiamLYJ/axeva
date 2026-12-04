@@ -21,6 +21,7 @@ from mjlab_axeva.robot.standup_robot_cfg import (
     INIT_ROOT_POSE,
     PLATE_EDGE_GEOM,
     STAND_ROOT_HEIGHT,
+    STAND_ROOT_POSE,
     TAUGHT_STAND_JOINT_POS,
     make_standup_robot_cfg,
 )
@@ -35,7 +36,6 @@ if TYPE_CHECKING:
 
 
 TASK_ID = "Mjlab-Init-To-Stand-Axeva"
-STAND_ROOT_POSE = (0.0, 0.0, STAND_ROOT_HEIGHT - 1e-5, 1.0, 0.0, 0.0, 0.0)
 
 
 @dataclass(kw_only=True)
